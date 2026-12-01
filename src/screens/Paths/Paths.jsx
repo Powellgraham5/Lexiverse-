@@ -13,6 +13,12 @@ export const CATEGORIES = [
   { goal: 'k', name: 'Work and career', desc: 'Emails, meetings and interviews', Icon: CaseIcon, tint: 'var(--lx-info-bg)', how: 'Learn the parts and the tone, practise real situations, and keep templates you can reuse.' }
 ];
 
+const FORMAT_HINT = {
+  x: 'Layouts for WAEC letters and essays, IELTS, SAT and TOEFL tasks',
+  w: 'Layouts for essays, stories, reports and letters',
+  k: 'Layouts for emails, agendas, minutes and interview answers'
+};
+
 export default function Paths() {
   usePage('Courses');
   const profile = loadProfile();
@@ -23,20 +29,19 @@ export default function Paths() {
     Promise.all(PATHS.filter(isOpen).map(async (p) => { try { return [p.id, pathProgress(await loadPath(p.id), await loadProgress(p.id))]; } catch { return [p.id, null]; } }))
       .then((rows) => setProgress(Object.fromEntries(rows))).catch(() => {});
   }, []);
-  // The learning section has three categories; Everyday English lives on Today and Learn.
-  const ordered = CATEGORIES.filter((c) => c.goal !== 'e').sort((a, b) => (b.goal === mine) - (a.goal === mine));
-  // Open on the learner's own category (the role they chose at the start); "All" shows every course.
-  const [show, setShow] = useState(mine === 'e' ? 'all' : mine);
+  // Only the role chosen at the start: its own category and courses, nothing from the other roles.
+  const ordered = CATEGORIES.filter((c) => c.goal === mine);
   const myCourse = focusPath(mine, profile?.focus);
-  // The course to continue: the one furthest along but not finished, else the learner's own course.
-  const started = Object.entries(progress).filter(([, p]) => p && p.done > 0 && p.next).sort((a, b) => b[1].done - a[1].done)[0];
+  const myIds = new Set(PATHS.filter((p) => p.goal === mine).map((p) => p.id));
+  const openCount = PATHS.filter((p) => p.goal === mine && isOpen(p)).length;
+  // The course to continue: the one in this role furthest along but not finished, else the learner's own course.
+  const started = Object.entries(progress).filter(([id, p]) => myIds.has(id) && p && p.done > 0 && p.next).sort((a, b) => b[1].done - a[1].done)[0];
   const contId = started?.[0] || focusPath(mine, profile?.focus);
   const cont = contId && progress[contId] ? { meta: pathById(contId), p: progress[contId] } : null;
-  const FILTERS = [['all', 'All'], ['x', 'Exams'], ['w', 'Writing'], ['k', 'Work']];
 
   return (
     <>
-      <header class="pt-head"><p class="pt-eyebrow">12 courses · lessons, tests, certificates</p><h1 class="lx-page-title lx-rise">Courses</h1></header>
+      <header class="pt-head"><p class="pt-eyebrow">{mine === 'e' ? 'Everyday English' : `${openCount} courses · lessons, tests, certificates`}</p><h1 class="lx-page-title lx-rise">Courses</h1></header>
       {cont?.p?.next && (
         <section class="pt-continue lx-rise lx-d1" aria-labelledby="pt-cont">
           <span class="pt-cont-tag">Continue</span>
@@ -46,11 +51,8 @@ export default function Paths() {
           <a class="pt-cont-btn" href={`/learn/path/${contId}/${cont.p.next.id}`}>Keep going</a>
         </section>
       )}
-      <div class="lx-seg pt-filter lx-rise lx-d1" role="group" aria-label="Show courses for">
-        {FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label}</button>)}
-      </div>
       <div class="pt-cats">
-        {ordered.filter((c) => show === 'all' || c.goal === show).map((c, i) => (
+        {ordered.map((c, i) => (
           <section key={c.goal} class={`pt-cat lx-card lx-rise lx-d${Math.min(i + 1, 4)} ${c.goal === mine ? 'mine' : ''}`} aria-labelledby={`pt-${c.goal}`}>
             <div class="pt-cat-head">
               <span class="pt-planet" style={{ background: c.tint }} aria-hidden="true"><c.Icon size={22} /></span>
@@ -83,7 +85,7 @@ export default function Paths() {
           </section>
         ))}
       </div>
-      <a class="pd-test lx-rise lx-d2" href="/learn/formats"><PenIcon /><span><b>Writing formats</b><span>Layouts for letters, essays, reports, stories, emails and exam tasks</span></span><ChevronIcon /></a>
+      {mine !== 'e' && <a class="pd-test lx-rise lx-d2" href="/learn/formats"><PenIcon /><span><b>Writing formats</b><span>{FORMAT_HINT[mine]}</span></span><ChevronIcon /></a>}
     </>
   );
 }

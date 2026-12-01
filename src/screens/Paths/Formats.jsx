@@ -5,6 +5,7 @@ import { usePage } from '../../app/usePage.js';
 import { BackIcon, CopyIcon, PenIcon, ChevronIcon } from '../../app/icons.jsx';
 import { toast } from '../../components/toast.jsx';
 import { FORMAT_GROUPS, CHECK } from '../../content/formats.js';
+import { loadProfile } from '../../lib/profile.js';
 import { addNote } from '../../lib/notebook.js';
 import { pathById } from '../../lib/paths.js';
 import './paths.css';
@@ -49,11 +50,17 @@ function FormatCard({ group, f }) {
   );
 }
 
+// Which format groups belong to each role (exam, writing, work). Everyday English sees them all.
+export const ROLE_FORMATS = { x: ['waec', 'letters', 'ielts', 'sat', 'toefl'], w: ['writing', 'letters'], k: ['emails', 'work'] };
+
 export default function Formats() {
   usePage('Writing formats');
   const { query } = useLocation();
-  const [group, setGroup] = useState(query.group && FORMAT_GROUPS.some((g) => g.id === query.group) ? query.group : 'all');
-  const shown = group === 'all' ? FORMAT_GROUPS : FORMAT_GROUPS.filter((g) => g.id === group);
+  // Only the formats for the role chosen at the start.
+  const goal = loadProfile()?.goal || 'e';
+  const mineGroups = ROLE_FORMATS[goal] ? FORMAT_GROUPS.filter((g) => ROLE_FORMATS[goal].includes(g.id)) : FORMAT_GROUPS;
+  const [group, setGroup] = useState(query.group && mineGroups.some((g) => g.id === query.group) ? query.group : 'all');
+  const shown = group === 'all' ? mineGroups : mineGroups.filter((g) => g.id === group);
   return (
     <>
       <div class="lx-top"><a class="lx-round" href="/learn/paths" aria-label="Back" onClick={goBack}><BackIcon /></a></div>
@@ -61,7 +68,7 @@ export default function Formats() {
       <p class="pt-sub lx-rise lx-d1">The layout and rules for each kind of writing. Open one, copy the template or save it to your notebook.</p>
       <p class="pd-note lx-rise lx-d1">{CHECK}</p>
       <div class="fm-filter lx-rise lx-d1" role="group" aria-label="Show formats for">
-        {[['all', 'All'], ...FORMAT_GROUPS.map((g) => [g.id, g.title])].map(([id, label]) => (
+        {[['all', 'All'], ...mineGroups.map((g) => [g.id, g.title])].map(([id, label]) => (
           <button key={id} type="button" class="fm-chip" aria-pressed={group === id} onClick={() => setGroup(id)}>{label}</button>
         ))}
       </div>

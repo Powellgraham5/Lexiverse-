@@ -25,7 +25,9 @@ export default function Paths() {
   }, []);
   // The learning section has three categories; Everyday English lives on Today and Learn.
   const ordered = CATEGORIES.filter((c) => c.goal !== 'e').sort((a, b) => (b.goal === mine) - (a.goal === mine));
-  const [show, setShow] = useState('all');
+  // Open on the learner's own category (the role they chose at the start); "All" shows every course.
+  const [show, setShow] = useState(mine === 'e' ? 'all' : mine);
+  const myCourse = focusPath(mine, profile?.focus);
   // The course to continue: the one furthest along but not finished, else the learner's own course.
   const started = Object.entries(progress).filter(([, p]) => p && p.done > 0 && p.next).sort((a, b) => b[1].done - a[1].done)[0];
   const contId = started?.[0] || focusPath(mine, profile?.focus);
@@ -62,11 +64,11 @@ export default function Paths() {
               </ul>
             ) : (
               <ul class="pt-list">
-                {PATHS.filter((p) => p.goal === c.goal).map((p) => (
+                {PATHS.filter((p) => p.goal === c.goal).sort((a, b) => (b.id === myCourse) - (a.id === myCourse)).map((p) => (
                   <li key={p.id}>
                     {isOpen(p) ? (
                       <a class="pt-row" href={pathHome(p.id)}>
-                        <span><b>{p.title}</b><span>{p.sub}</span>
+                        <span><b>{p.title}</b>{p.id === myCourse && <span class="pt-yours">Your course</span>}<span>{p.sub}</span>
                           {progress[p.id] && <span class="pt-prog">{progress[p.id].done} of {progress[p.id].total} lessons</span>}
                         </span>
                         <ChevronIcon />

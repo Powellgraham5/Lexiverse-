@@ -209,3 +209,6 @@
   .pt-cats:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 }
 :root[data-large-text] .pt-cat .pt-list { grid-template-columns: 1fr; }
+
+/* Marks the course the learner chose at the start. */
+:root .pt-cat .pt-yours { align-self: flex-start; padding: .1rem .5rem; border-radius: 999px; border: 2px solid #0D0B1F; background: #FFFFFF; color: #0D0B1F; font-size: .75rem; font-weight: 800; }

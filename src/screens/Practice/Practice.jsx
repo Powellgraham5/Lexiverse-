@@ -39,15 +39,26 @@ export default function Practice() {
         <h1 class="lx-page-title">Practice</h1>
       </header>
 
+      {/* Only the practice for the role chosen at the start: JAMB, the learner's course, or everyday words. */}
       <div class="pr-big">
-        <a class="pr-tile violet" href="/learn/mock">
-          <SlowIcon size={30} />
-          <b>JAMB mock exam</b>
-          <span>180 questions · 2 hours · out of 400</span>
-        </a>
-        {course
-          ? <a class="pr-tile lime" href={`/learn/path/${course.id}/test`}><PenIcon size={30} /><b>Practice test</b><span>{course.title} · timed or untimed</span></a>
-          : <a class="pr-tile lime" href="/learn/bank/jamb/mix"><LearnIcon size={30} /><b>Mixed set</b><span>10 quick JAMB questions</span></a>}
+        {jamb && (
+          <>
+            <a class="pr-tile violet" href="/learn/mock"><SlowIcon size={30} /><b>JAMB mock exam</b><span>180 questions · 2 hours · out of 400</span></a>
+            <a class="pr-tile lime" href="/learn/bank/jamb/mix"><LearnIcon size={30} /><b>Mixed set</b><span>10 quick JAMB questions</span></a>
+          </>
+        )}
+        {course && (
+          <>
+            <a class="pr-tile violet" href={`/learn/path/${course.id}/test`}><SlowIcon size={30} /><b>Practice test</b><span>{course.title} · timed or untimed</span></a>
+            <a class="pr-tile lime" href={`/learn/path/${course.id}`}><PenIcon size={30} /><b>Your lessons</b><span>{course.title} · pick up where you left off</span></a>
+          </>
+        )}
+        {!jamb && !course && (
+          <>
+            <a class="pr-tile violet" href="/learn/flashcards"><CardsIcon size={30} /><b>Flashcards</b><span>{due ? `${due} word${due === 1 ? '' : 's'} due` : 'Review your words'}</span></a>
+            <a class="pr-tile lime" href="/learn/quiz?size=10"><LearnIcon size={30} /><b>Word quiz</b><span>10 questions on your words</span></a>
+          </>
+        )}
       </div>
 
       {jamb && (
@@ -69,8 +80,8 @@ export default function Practice() {
           </ul>
         </section>
       )}
-      {!jamb && (
-        <a class="pd-test" href="/learn/bank/jamb"><LearnIcon /><span><b>JAMB practice questions</b><span>10 subjects, every answer explained</span></span><ChevronIcon /></a>
+      {course && (
+        <a class="pd-test" href="/learn/formats"><PenIcon /><span><b>Writing formats</b><span>Layouts and models you can copy</span></span><ChevronIcon /></a>
       )}
 
       <section aria-labelledby="pr-words">

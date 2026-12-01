@@ -17,7 +17,7 @@ const SECTIONS = [
   ]],
   ['What leaves your phone, and why', [
     'Words you look up go to the Free Dictionary API (dictionaryapi.dev) and Datamuse (datamuse.com) to get meanings, rhymes and related words.',
-    'Text you translate goes to Lexiverse’s own translator on Cloudflare, which asks MyMemory (mymemory.translated.net) and keeps the result so other learners get it instantly. Translations are not linked to you.',
+    'Text you translate goes to MyMemory (mymemory.translated.net), a free translation service. It is sent from your browser and is not linked to your name or progress.',
     'If you download a Yoruba voice, it comes from Hugging Face (huggingface.co); the voice engine comes from jsDelivr (jsdelivr.net). Hausa, Igbo and Pidgin voices come from Lexiverse itself.',
     'A challenge or certificate you share contains only what is shown on it, such as your score and the first name you type.'
   ]],

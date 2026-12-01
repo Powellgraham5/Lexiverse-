@@ -30,8 +30,8 @@ test('machine translation is fetched once, then cached', async () => {
   assert.equal(a.text, 'Bawo ni ojo');
   assert.deepEqual(b, a);
   assert.equal(f.calls.length, 1);
-  assert.match(f.calls[0], /^\/api\/translate\?.*langpair=en\|yo/, 'goes through the shared translator');
-  assert.doesNotMatch(f.calls[0], /de=/, 'no email in the app');
+  assert.match(f.calls[0], /^https:\/\/api\.mymemory\.translated\.net\/get\?.*langpair=en\|yo/);
+  assert.match(f.calls[0], /de=ehigiatorpowell1%40gmail\.com/, 'the contact email raises the daily limit');
 });
 
 test('quota and failures become translator errors', async () => {
@@ -64,26 +64,3 @@ test('voices are matched by language prefix', () => {
   assert.ok(hasVoice('zh', [{ lang: 'zh-CN' }]));
 });
 
-test('without the shared translator (a local preview), it asks MyMemory directly, still with no email', async () => {
-  const calls = [];
-  const f = async (url) => {
-    calls.push(url);
-    if (url.startsWith('/api/')) return { status: 200, ok: true, headers: new Headers({ 'content-type': 'text/html' }), json: async () => null };
-    return { status: 200, ok: true, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ responseData: { translatedText: 'Salut' }, responseStatus: 200 }) };
-  };
-  const r = await translate('Hello there friend', 'en', 'fr', { fetchImpl: f });
-  assert.equal(r.text, 'Salut');
-  assert.match(calls[1], /^https:\/\/api\.mymemory\.translated\.net\/get\?/);
-  assert.doesNotMatch(calls[1], /de=/);
-});
-
-test('if the shared translator is down (5xx), it falls back to MyMemory directly', async () => {
-  const calls = [];
-  const f = async (url) => {
-    calls.push(url);
-    if (url.startsWith('/api/')) return { status: 503, ok: false, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ responseStatus: 503 }) };
-    return { status: 200, ok: true, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ responseData: { translatedText: 'Bonjour' }, responseStatus: 200 }) };
-  };
-  assert.equal((await translate('Good morning to you all', 'en', 'fr', { fetchImpl: f })).text, 'Bonjour');
-  assert.equal(calls.length, 2);
-});

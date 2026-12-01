@@ -11,11 +11,6 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  // Shared translations: each word is translated once for everyone. Created automatically on the first deploy.
-  "kv_namespaces": [{ "binding": "TR" }],
-  // MyMemory allows 50,000 free characters a day when requests carry a contact email.
-  // To keep it out of the repository, delete this line and add CONTACT_EMAIL as a secret in Cloudflare instead.
-  "vars": { "CONTACT_EMAIL": "ehigiatorpowell1@gmail.com" },
   // Page views and error reports from /api/log. Only what the worker logs is kept, not request details.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }

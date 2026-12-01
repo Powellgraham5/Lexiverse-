@@ -21,12 +21,21 @@ export async function translate(url, env, ctx, fetchImpl = fetch) {
   const contact = env.CONTACT_EMAIL ? `&de=${encodeURIComponent(env.CONTACT_EMAIL)}` : '';
   let res, body;
   try {
-    res = await fetchImpl(`${UPSTREAM}?q=${encodeURIComponent(q)}&langpair=${pair}${contact}`);
-    body = await res.json().catch(() => null);
-  } catch { return json({ responseStatus: 503 }, 503); }
+    res = await fetchImpl(`${UPSTREAM}?q=${encodeURIComponent(q)}&langpair=${pair}${contact}`, {
+      headers: { 'user-agent': 'Lexiverse/1.0 (free English learning app; +https://lexiverse.ehigiatorpowell1.workers.dev)', accept: 'application/json' }
+    });
+    body = await res.clone().json().catch(() => null);
+  } catch (e) {
+    console.log(JSON.stringify({ kind: 'translate-error', reason: String(e?.message || e).slice(0, 200) }));
+    return json({ responseStatus: 503, upstream: 0 }, 503);
+  }
   const out = body?.responseData?.translatedText;
   if (res.status === 429 || body?.quotaFinished || /MYMEMORY WARNING/i.test(out || '')) return json({ responseStatus: 429, quotaFinished: true }, 429);
-  if (!res.ok || !out || Number(body?.responseStatus) >= 400) return json({ responseStatus: 503 }, 503);
+  if (!res.ok || !out || Number(body?.responseStatus) >= 400) {
+    const detail = body ? String(body.responseDetails || '').slice(0, 200) : (await res.text().catch(() => '')).slice(0, 200);
+    console.log(JSON.stringify({ kind: 'translate-error', upstream: res.status, detail }));
+    return json({ responseStatus: 503, upstream: res.status, detail }, 503);
+  }
   if (env.TR) ctx.waitUntil(env.TR.put(key, out, { expirationTtl: MONTH * 6 }).catch(() => {}));
   return json({ responseData: { translatedText: out }, responseStatus: 200 }, 200, { 'cache-control': 'public, max-age=86400' });
 }

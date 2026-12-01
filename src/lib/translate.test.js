@@ -76,3 +76,14 @@ test('without the shared translator (a local preview), it asks MyMemory directly
   assert.match(calls[1], /^https:\/\/api\.mymemory\.translated\.net\/get\?/);
   assert.doesNotMatch(calls[1], /de=/);
 });
+
+test('if the shared translator is down (5xx), it falls back to MyMemory directly', async () => {
+  const calls = [];
+  const f = async (url) => {
+    calls.push(url);
+    if (url.startsWith('/api/')) return { status: 503, ok: false, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ responseStatus: 503 }) };
+    return { status: 200, ok: true, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ responseData: { translatedText: 'Bonjour' }, responseStatus: 200 }) };
+  };
+  assert.equal((await translate('Good morning to you all', 'en', 'fr', { fetchImpl: f })).text, 'Bonjour');
+  assert.equal(calls.length, 2);
+});

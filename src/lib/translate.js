@@ -46,8 +46,9 @@ export async function translate(text, from, to, { signal, fetchImpl = globalThis
   let res, body;
   try {
     res = await fetchImpl(SHARED + query, { signal });
-    // A local preview answers unknown paths with the app page, not JSON: use MyMemory directly.
-    if (!(res.headers?.get?.('content-type') || '').includes('json')) throw new Error('no shared translator');
+    // A local preview answers unknown paths with the app page, not JSON, and the shared translator can be down:
+    // in both cases ask MyMemory directly. Its daily limit (429) is passed on as it is.
+    if (!(res.headers?.get?.('content-type') || '').includes('json') || res.status >= 500) throw new Error('no shared translator');
   } catch (e) {
     if (e?.name === 'AbortError') throw e;
     try { res = await fetchImpl(API + query, { signal }); } catch (e2) {

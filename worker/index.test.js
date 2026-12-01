@@ -50,3 +50,11 @@ test('other paths go to the app; unknown /api paths are 404', async () => {
   const log = await worker.fetch(new Request('https://x/api/log', { method: 'POST', body: '{"kind":"view","path":"/"}' }), env, ctx());
   assert.equal(log.status, 204);
 });
+
+test('an upstream refusal says why (status and detail), so it can be fixed', async () => {
+  const r = await translate(new URL('https://x/api/translate?q=hi&langpair=en|yo'), { TR: new KV() }, ctx(), async () => new Response('Forbidden', { status: 403 }));
+  const b = await r.json();
+  assert.equal(r.status, 503);
+  assert.equal(b.upstream, 403);
+  assert.equal(b.detail, 'Forbidden');
+});

@@ -29,7 +29,7 @@ const ROUTES = [
   ['/word/serendipity', 'word'], ['/word/serendipty', 'word-not-found'], ['/word/fail', 'word-error'], ['/word/defenestrate', 'word-partial'],
   ['/translate', 'translator'], ['/share/serendipity', 'share'],
   ['/progress', 'progress'], ['/words/list/saved', 'list-empty'],
-  ['/learn/paths', 'paths'], ['/learn/path/waec', 'path-waec'], ['/learn/path/emails/email-start', 'lesson'], ['/learn/path/other-exams', 'path-soon'], ['/learn/path/letters', 'path-letters'], ['/learn/path/jamb', 'path-jamb'], ['/learn/bank/jamb', 'bank'], ['/today', 'today-word'], ['/learn/bank/jamb/english', 'bank-setup'], ['/learn/path/toefl', 'path-toefl'], ['/learn/path/ielts', 'path-ielts'], ['/learn/path/sat/test', 'test-intro'], ['/learn/formats', 'formats'], ['/words?tab=notebook', 'notebook'], ['/help', 'help'], ['/learn/mock', 'mock-setup'], ['/certificate/emails', 'certificate-locked'],
+  ['/learn/paths', 'paths'], ['/learn/path/waec', 'path-waec'], ['/learn/path/emails/email-start', 'lesson'], ['/learn/path/other-exams', 'path-soon'], ['/learn/path/letters', 'path-letters'], ['/learn/path/jamb', 'path-jamb'], ['/learn/bank/jamb', 'bank'], ['/today', 'today-word'], ['/learn/bank/jamb/english', 'bank-setup'], ['/learn/path/toefl', 'path-toefl'], ['/learn/path/ielts', 'path-ielts'], ['/learn/path/sat/test', 'test-intro'], ['/learn/formats', 'formats'], ['/words?tab=notebook', 'notebook'], ['/help', 'help'], ['/privacy', 'privacy'], ['/learn/mock', 'mock-setup'], ['/certificate/emails', 'certificate-locked'],
   ['/learn/flashcards', 'flashcards'], ['/learn/quiz', 'quiz'], ['/learn/spell', 'spell'], ['/learn/match', 'match'], ['/learn/setup', 'practice-setup']
 ];
 
@@ -1088,6 +1088,99 @@ await check('paths: four categories, each with its own destination', async () =>
   await p.goto(BASE + '/learn/paths');
   assert.equal(await p.locator('.pt-row.soon a, a.pt-row.soon').count(), 0, 'coming-soon items are not links');
   assert.ok(await p.locator('.pt-row.soon:has-text("More examinations")').count());
+  await c.close();
+});
+
+await check('roles: Practice and Courses show only what the chosen role needs', async () => {
+  const as = async (profile) => {
+    const c = await newContext({ viewport: { width: 390, height: 844 } });
+    await c.addInitScript((pr) => localStorage.setItem('lx-profile', JSON.stringify(pr)), profile);
+    return c;
+  };
+  // Work and career, Emails: no JAMB anywhere; Courses opens on Work with Emails first.
+  let c = await as({ goal: 'k', focus: 'emails', level: 2, done: true, startedAt: 0 });
+  let p = await c.newPage();
+  await p.goto(BASE + '/practice');
+  await p.waitForSelector('.pr-tile:has-text("Practice test")');
+  assert.equal(await p.locator('#main :text("JAMB")').count(), 0, 'no JAMB for an Emails learner');
+  await p.goto(BASE + '/courses');
+  await p.waitForSelector('.pt-cat');
+  assert.equal(await p.locator('.pt-cat').count(), 1, 'only their own category');
+  assert.match(await p.textContent('.pt-cat h2'), /Work and career/);
+  assert.match(await p.textContent('.pt-cat .pt-row'), /Emails/, 'their course comes first');
+  assert.ok(await p.isVisible('.pt-yours'));
+  await p.click('.pt-filter button:text("All")');
+  assert.equal(await p.locator('.pt-cat').count(), 3, 'All still shows every course');
+  await c.close();
+  // JAMB: the mock exam and their subjects.
+  c = await as({ goal: 'x', focus: 'jamb', level: 2, done: true, startedAt: 0 });
+  p = await c.newPage();
+  await p.goto(BASE + '/practice');
+  await p.waitForSelector('.pr-tile:has-text("JAMB mock exam")');
+  assert.ok(await p.isVisible('#pr-subj'));
+  await c.close();
+  // Everyday English: word practice, no exams.
+  c = await as({ goal: 'e', focus: 'travel', level: 2, done: true, startedAt: 0 });
+  p = await c.newPage();
+  await p.goto(BASE + '/practice');
+  await p.waitForSelector('.pr-big .pr-tile:has-text("Flashcards")');
+  assert.equal(await p.locator('#main :text("JAMB")').count(), 0, 'no JAMB for an everyday learner');
+  await c.close();
+});
+
+await check('your data: save a backup, then restore it on a fresh phone', async () => {
+  const c = await newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const p = await c.newPage();
+  // Make some progress: save a word and a note.
+  await p.goto(BASE + '/word/serendipity');
+  await p.waitForSelector('.wd-meaning');
+  await p.click('.wd-top-actions button[aria-label="Save to My Words"]');
+  await p.click('dialog[open] button:has-text("Save")').catch(() => {});
+  await p.waitForFunction(() => document.querySelector('.wd-top-actions button[aria-pressed="true"]'));
+  await p.goto(BASE + '/settings');
+  await p.waitForSelector('#data');
+  assert.match(await p.textContent('.me-data'), /kept only on this phone/);
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('button:text("Save a backup")')]);
+  assert.match(dl.suggestedFilename(), /^lexiverse-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  // Keep a copy: the browser deletes downloads when this context closes.
+  const file = '/tmp/lexiverse-e2e-backup.json';
+  await dl.saveAs(file);
+  const backup = JSON.parse(await import('node:fs').then((fs) => fs.readFileSync(file, 'utf8')));
+  assert.equal(backup.app, 'lexiverse');
+  assert.ok(backup.db.words.some((w) => w.id === 'serendipity'), 'the saved word is in the backup');
+  await c.close();
+  // A new phone: nothing saved, then restore.
+  const c2 = await newContext({ viewport: { width: 390, height: 844 } });
+  const p2 = await c2.newPage();
+  await p2.goto(BASE + '/settings');
+  await p2.waitForSelector('#data');
+  p2.on('dialog', (d) => d.accept());
+  await p2.setInputFiles('.me-data input[type=file]', file);
+  await p2.waitForSelector('.lx-toast:has-text("Progress restored")');
+  await p2.waitForLoadState('load');
+  await p2.goto(BASE + '/words');
+  await p2.waitForSelector('a:has-text("serendipity"), :text("serendipity")', { timeout: 8000 });
+  // A file that is not a backup is refused clearly.
+  await p2.goto(BASE + '/settings');
+  await p2.waitForSelector('#data');
+  await p2.setInputFiles('.me-data input[type=file]', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
+  await p2.waitForSelector(".lx-toast:has-text(\"isn't a Lexiverse backup\")");
+  await c2.close();
+});
+
+await check('privacy: the page explains storage, outside services and telemetry, and is linked from Help and Settings', async () => {
+  const c = await newContext({ viewport: { width: 390, height: 844 } });
+  const p = await c.newPage();
+  await p.goto(BASE + '/help');
+  await p.click('a:text("Privacy: what Lexiverse keeps and where it goes")');
+  await p.waitForURL('**/privacy');
+  await p.waitForSelector('#main h1:text("Privacy")');
+  const t = await p.textContent('#main');
+  for (const re of [/no tracking cookies/, /stay on your phone/, /dictionaryapi\.dev/, /mymemory/i, /Global Privacy Control/, /clear this site’s data/]) assert.match(t, re);
+  await settle(p); // let the fade-in finish before checking contrast
+  assert.deepEqual(await axe(p), [], 'no serious axe issues');
+  await p.goto(BASE + '/settings');
+  assert.ok(await p.isVisible('.me-data a[href="/privacy"]'));
   await c.close();
 });
 

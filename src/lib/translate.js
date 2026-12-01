@@ -1,13 +1,14 @@
 // Translation: the offline phrasebook first (exact phrase), then MyMemory (free, no key,
-// supports Yoruba, Hausa and Igbo). Results are cached on the device.
+// supports Yoruba, Hausa and Igbo) through Lexiverse's own /api/translate, which shares each
+// result with every learner. Results are also cached on the device.
 import { RequestError } from './request-state.js';
 import { byCode } from './languages.js';
 import { get, put } from './db.js';
 
 export const MAX_CHARS = 500;
+const SHARED = '/api/translate';
+// Used directly only when the shared translator can't be reached (for example in local previews).
 const API = 'https://api.mymemory.translated.net/get';
-// MyMemory gives 50,000 free characters a day (instead of 5,000) when requests carry a contact email.
-const CONTACT = 'ehigiatorpowell1@gmail.com';
 
 const norm = (s) => s.toLowerCase().replace(/[.,!?¿¡…"“”'’]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -41,12 +42,20 @@ export async function translate(text, from, to, { signal, fetchImpl = globalThis
   const key = `tr:${from}|${to}:${norm(clean)}`;
   try { const c = await get('cache', key); if (c) return c.data; } catch { /* no storage */ }
 
-  let res;
-  try { res = await fetchImpl(`${API}?q=${encodeURIComponent(clean)}&langpair=${from}|${to}&de=${encodeURIComponent(CONTACT)}`, { signal }); } catch (e) {
+  const query = `?q=${encodeURIComponent(clean)}&langpair=${from}|${to}`;
+  let res, body;
+  try {
+    res = await fetchImpl(SHARED + query, { signal });
+    // A local preview answers unknown paths with the app page, not JSON: use MyMemory directly.
+    if (!(res.headers?.get?.('content-type') || '').includes('json')) throw new Error('no shared translator');
+  } catch (e) {
     if (e?.name === 'AbortError') throw e;
-    throw new RequestError('network', 'Translator could not connect', 'TR-503');
+    try { res = await fetchImpl(API + query, { signal }); } catch (e2) {
+      if (e2?.name === 'AbortError') throw e2;
+      throw new RequestError('network', 'Translator could not connect', 'TR-503');
+    }
   }
-  const body = res.ok ? await res.json().catch(() => null) : null;
+  body = await res.json().catch(() => null);
   const out = body?.responseData?.translatedText;
   // MyMemory reports its daily free limit as a 429, or as a warning inside a 200 answer.
   if (res.status === 429 || body?.quotaFinished || /MYMEMORY WARNING/i.test(out || '')) {

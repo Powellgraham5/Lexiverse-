@@ -11,6 +11,7 @@ import { SettingsProvider } from './app/settings-context.jsx';
 import { Shell } from './app/Shell.jsx';
 import { Crash } from './app/Crash.jsx';
 import { registerServiceWorker } from './app/sw.js';
+import { startErrorReports } from './app/telemetry.js';
 import Today from './screens/Today/Today.jsx';
 import Home from './screens/Home/Home.jsx';
 
@@ -44,6 +45,7 @@ const Mock = lazy(() => import('./screens/Mock/Mock.jsx'));
 const Settings = lazy(() => import('./screens/Me/Settings.jsx'));
 const Practice = lazy(() => import('./screens/Practice/Practice.jsx'));
 const Help = lazy(() => import('./screens/Help/Help.jsx'));
+const Privacy = lazy(() => import('./screens/Help/Privacy.jsx'));
 const NotFound = lazy(() => import('./screens/NotFound/NotFound.jsx'));
 
 // A screen that shows one item (a word, a lesson, a subject) starts fresh when the item changes,
@@ -88,6 +90,7 @@ function App() {
               <Route path="/me" component={Me} />
               <Route path="/settings" component={Settings} />
               <Route path="/help" component={Help} />
+              <Route path="/privacy" component={Privacy} />
               <Route path="/practice" component={Practice} />
               <Route path="/courses" component={Paths} />
               <Route path="/dictionary" component={Search} />
@@ -108,5 +111,6 @@ function App() {
   );
 }
 
+startErrorReports();
 render(<App />, document.getElementById('app'));
 registerServiceWorker();

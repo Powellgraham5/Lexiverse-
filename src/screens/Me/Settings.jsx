@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { goBack } from '../../app/Shell.jsx';
 import { usePage } from '../../app/usePage.js';
 import { loadProfile, saveProfile } from '../../lib/profile.js';
@@ -6,6 +6,8 @@ import { GOAL_FLOW, LEVEL_NAMES } from '../../lib/goals.js';
 import { useSettings } from '../../app/settings-context.jsx';
 import { Segmented, Switch, Range } from '../../components/controls.jsx';
 import { BackIcon } from '../../app/icons.jsx';
+import { toast } from '../../components/toast.jsx';
+import { makeBackup, restoreBackup, checkBackup, backupFileName } from '../../lib/backup.js';
 import './me.css';
 
 // Settings: what you are learning, how the app looks and reads, and how words sound.
@@ -63,6 +65,61 @@ export default function Settings() {
       </section>
       </div>
       </div>
+
+      <YourData />
+    </>
+  );
+}
+
+// Progress lives only on this phone, so learners can keep a copy and move it to another phone.
+function YourData() {
+  const file = useRef(null);
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    try {
+      const blob = new Blob([JSON.stringify(await makeBackup())], { type: 'application/json' });
+      const name = backupFileName();
+      const asFile = typeof File !== 'undefined' ? new File([blob], name, { type: 'application/json' }) : null;
+      if (asFile && navigator.canShare?.({ files: [asFile] })) {
+        await navigator.share({ files: [asFile], title: 'Lexiverse backup' }).catch((e) => { if (e?.name !== 'AbortError') throw e; });
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      }
+      toast({ text: 'Backup saved. Keep the file somewhere safe, such as Google Drive or WhatsApp to yourself.', kind: 'success' });
+    } catch { toast({ text: "Couldn't make the backup on this device", kind: 'error' }); }
+    setBusy(false);
+  }
+  async function restore(ev) {
+    const f = ev.currentTarget.files?.[0];
+    ev.currentTarget.value = '';
+    if (!f) return;
+    try {
+      const data = checkBackup(JSON.parse(await f.text()));
+      const when = new Date(data.createdAt).toLocaleDateString();
+      if (!window.confirm(`Replace the progress on this phone with the backup from ${when}?`)) return;
+      await restoreBackup(data);
+      toast({ text: 'Progress restored', kind: 'success' });
+      setTimeout(() => location.reload(), 900);
+    } catch (e) {
+      toast({ text: e instanceof SyntaxError ? "This file isn't a Lexiverse backup." : (e?.message || "Couldn't restore this backup"), kind: 'error' });
+    }
+  }
+  return (
+    <>
+      <h2 class="lx-me-h2" id="data">Your data</h2>
+      <section class="lx-card lx-settings-group me-data" aria-labelledby="data">
+        <p>Your progress, saved words, notes and scores are kept only on this phone. Save a backup now and then, so you can restore it if you clear your browser or change phones.</p>
+        <div class="me-data-row">
+          <button type="button" class="lx-btn" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save a backup'}</button>
+          <button type="button" class="lx-btn secondary" onClick={() => file.current?.click()}>Restore from a backup</button>
+          <input ref={file} type="file" accept="application/json,.json" class="lx-sr" tabindex={-1} aria-hidden="true" onChange={restore} />
+        </div>
+        <a href="/privacy">How Lexiverse uses your data</a>
+      </section>
     </>
   );
 }

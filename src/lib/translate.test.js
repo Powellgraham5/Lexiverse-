@@ -7,7 +7,7 @@ import { searchLanguages, hasVoice } from './languages.js';
 import { clear, resetDB } from './db.js';
 
 const BOOK = JSON.parse(readFileSync(new URL('../../public/data/phrases.json', import.meta.url)));
-const reply = (status, body) => { const calls = []; const f = async (url) => { calls.push(url); return { status, ok: status < 400, json: async () => body }; }; f.calls = calls; return f; };
+const reply = (status, body) => { const calls = []; const f = async (url) => { calls.push(url); return { status, ok: status < 400, headers: new Headers({ 'content-type': 'application/json' }), json: async () => body }; }; f.calls = calls; return f; };
 beforeEach(async () => { resetDB(); await clear('cache'); });
 
 test('phrasebook answers first, ignoring case and punctuation', async () => {
@@ -30,8 +30,8 @@ test('machine translation is fetched once, then cached', async () => {
   assert.equal(a.text, 'Bawo ni ojo');
   assert.deepEqual(b, a);
   assert.equal(f.calls.length, 1);
-  assert.match(f.calls[0], /langpair=en\|yo/);
-  assert.match(f.calls[0], /de=ehigiatorpowell1%40gmail\.com/, 'the contact email raises the daily limit');
+  assert.match(f.calls[0], /^\/api\/translate\?.*langpair=en\|yo/, 'goes through the shared translator');
+  assert.doesNotMatch(f.calls[0], /de=/, 'no email in the app');
 });
 
 test('quota and failures become translator errors', async () => {
@@ -62,4 +62,17 @@ test('voices are matched by language prefix', () => {
   assert.ok(hasVoice('fr', [{ lang: 'fr-FR' }]));
   assert.ok(!hasVoice('yo', [{ lang: 'fr-FR' }, { lang: 'en-US' }]));
   assert.ok(hasVoice('zh', [{ lang: 'zh-CN' }]));
+});
+
+test('without the shared translator (a local preview), it asks MyMemory directly, still with no email', async () => {
+  const calls = [];
+  const f = async (url) => {
+    calls.push(url);
+    if (url.startsWith('/api/')) return { status: 200, ok: true, headers: new Headers({ 'content-type': 'text/html' }), json: async () => null };
+    return { status: 200, ok: true, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ responseData: { translatedText: 'Salut' }, responseStatus: 200 }) };
+  };
+  const r = await translate('Hello there friend', 'en', 'fr', { fetchImpl: f });
+  assert.equal(r.text, 'Salut');
+  assert.match(calls[1], /^https:\/\/api\.mymemory\.translated\.net\/get\?/);
+  assert.doesNotMatch(calls[1], /de=/);
 });

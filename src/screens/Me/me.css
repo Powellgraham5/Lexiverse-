@@ -45,3 +45,8 @@
 /* Link rows become sticker rows */
 :root .me-links a { border: 2px solid var(--lx-edge); box-shadow: var(--lx-stick-sm); border-radius: 18px; }
 .me-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+
+/* Your data: back up and restore */
+.me-data p { line-height: 1.5; }
+.me-data-row { display: flex; flex-wrap: wrap; gap: .75rem; }
+.me-data-row .lx-btn { flex: 1 1 14rem; }

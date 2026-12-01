@@ -1,5 +1,6 @@
 import { Component } from 'preact';
 import { useLocation } from 'preact-iso';
+import { reportError } from './telemetry.js';
 
 // Catches errors while a screen renders and offers a way out, instead of a blank page.
 // The error belongs to the path it happened on, so moving to another screen clears it.
@@ -7,6 +8,7 @@ class Boundary extends Component {
   state = { path: null };
   componentDidCatch(error) {
     console.error(error);
+    reportError(error);
     this.setState({ path: this.props.path });
   }
   render({ path, children }, { path: broken }) {

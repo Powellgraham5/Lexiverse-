@@ -1,4 +1,5 @@
 import { useEffect } from 'preact/hooks';
+import { trackView } from './telemetry.js';
 
 // Set by the shell on in-app navigation; the next screen to mount moves focus to its heading.
 let focusPending = false;
@@ -29,6 +30,7 @@ function focusHeading() {
 // Sets the browser tab title and, after navigation, focuses the screen's h1 so screen readers announce it.
 export function usePage(title) {
   useEffect(() => { document.title = title ? `${title} · Lexiverse` : 'Lexiverse: learn a word a day'; }, [title]);
+  useEffect(() => { trackView(); }, []);
   useEffect(() => {
     if (!focusPending) return;
     focusPending = false;

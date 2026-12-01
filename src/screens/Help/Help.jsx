@@ -27,9 +27,10 @@ const GROUPS = [
     ['Is the certificate an official qualification?', 'No. It shows you completed a Lexiverse practice course. It is not issued by an exam board or school.']
   ] },
   { title: 'Your data and offline use', items: [
-    ['Where is my progress saved?', 'On this device only, in your browser. There is no account yet, so if you clear your browser data or change phones, your progress does not move with you. Installing the app helps protect it.'],
+    ['Where is my progress saved?', 'On this device only, in your browser. There is no account yet, so if you clear your browser data or change phones, your progress does not move with you. In Me, then Settings, tap “Save a backup” now and then; on a new phone, tap “Restore from a backup”.'],
+    ['What does Lexiverse do with my data?', 'Your progress never leaves your phone. Words you look up and translate go to free dictionary and translation services. Read the full privacy page from the link at the bottom of this page.'],
     ['Does it work without the internet?', 'Most of it does once you have opened it online: lessons, practice, your words and the phrasebook. Looking up new words and translating new sentences need a connection.'],
-    ['Why did translation stop working?', 'Translation uses a free service with a daily limit. If it is reached, try again tomorrow. Quick phrases in the phrasebook always work offline.']
+    ['Why did translation stop working?', 'Translation uses a free service with a daily limit shared by everyone. Words other learners have already translated still work. If the limit is reached, try again tomorrow. Quick phrases in the phrasebook always work offline.']
   ] },
   { title: 'Languages and voices', items: [
     ['How do I read a word in Yoruba, Hausa or Igbo?', 'Open any word in the Dictionary and choose a language under “Read this word in”. The word, its first meanings, the examples and the word types change to that language, with the English kept underneath. Translations are made by a free machine translator and still need checking by a native speaker.'],
@@ -66,6 +67,7 @@ export default function Help() {
         </section>
       ))}
       </div>
+      <p class="hp-foot"><a href="/privacy">Privacy: what Lexiverse keeps and where it goes</a></p>
     </>
   );
 }

@@ -17,3 +17,7 @@
   .hp-group { break-inside: avoid; }
 }
 :root[data-large-text] .hp-groups { columns: 1; }
+
+/* Privacy page */
+.pv-card { display: flex; flex-direction: column; gap: .625rem; padding: 1.125rem 1.25rem; }
+.pv-card p { line-height: 1.55; max-width: 70ch; }

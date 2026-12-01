@@ -20,7 +20,7 @@ const TABS = [
 
 // Which tab each part of the app belongs to.
 const SECTIONS = {
-  '/practice': ['/practice', '/learn', '/learn/bank', '/learn/mock', '/learn/flashcards', '/learn/quiz', '/learn/spell', '/learn/match', '/learn/setup', '/challenge'],
+  '/practice': ['/practice', '/learn', '/learn/bank', '/learn/mock', '/learn/flashcards', '/learn/quiz', '/learn/spell', '/learn/match', '/learn/setup', '/challenge', '/question'],
   '/courses': ['/courses', '/learn/paths', '/learn/path', '/learn/formats', '/certificate'],
   '/dictionary': ['/dictionary', '/search', '/words', '/word', '/translate', '/share'],
   '/me': ['/me', '/settings', '/progress', '/help', '/privacy']

@@ -7,17 +7,17 @@
   :root :is(
     .lx-opt, .mk-opt, .fc-grade, .nb-card, .mw-card, .mt-tile, .ln-setup, .ln-flash, .sr-translator, .pr-item,
     .wd-play button, a.lx-chip, button.lx-chip, .wd-moon, .hm-chip, .fm-chip, .tr-chip, .lx-goal-chip, .lx-streak-chip,
-    .pt-cont-btn, .sp-big, .sp-check, .ob-next, .mw-add, .nb-new, .ss-new, .ls-save, .wd-use-btn, a.lx-card
+    .pt-cont-btn, .sp-big, .sp-check, .ob-next, .mw-add, .nb-new, .ss-new, .ls-save, .wd-use-btn, a.lx-card, .hm-qotd
   ) { transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease; }
   :root :is(
     .lx-opt, .mk-opt, .fc-grade, .nb-card, .mw-card, .mt-tile, .ln-setup, .ln-flash, .sr-translator, .pr-item,
     .wd-play button, a.lx-chip, button.lx-chip, .wd-moon, .hm-chip, .fm-chip, .tr-chip, .lx-goal-chip, .lx-streak-chip,
-    .pt-cont-btn, .sp-big, .sp-check, .ob-next, .mw-add, .nb-new, .ss-new, .ls-save, .wd-use-btn, a.lx-card
+    .pt-cont-btn, .sp-big, .sp-check, .ob-next, .mw-add, .nb-new, .ss-new, .ls-save, .wd-use-btn, a.lx-card, .hm-qotd
   ):not(:disabled):not([aria-disabled="true"]):not(.dim):hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--lx-edge); }
   :root :is(
     .lx-opt, .mk-opt, .fc-grade, .nb-card, .mw-card, .mt-tile, .ln-setup, .ln-flash, .sr-translator, .pr-item,
     .wd-play button, a.lx-chip, button.lx-chip, .wd-moon, .hm-chip, .fm-chip, .tr-chip, .lx-goal-chip, .lx-streak-chip,
-    .pt-cont-btn, .sp-big, .sp-check, .ob-next, .mw-add, .nb-new, .ss-new, .ls-save, .wd-use-btn, a.lx-card
+    .pt-cont-btn, .sp-big, .sp-check, .ob-next, .mw-add, .nb-new, .ss-new, .ls-save, .wd-use-btn, a.lx-card, .hm-qotd
   ):not(:disabled):not([aria-disabled="true"]):not(.dim):active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--lx-edge); }
 
   /* Rows, tabs and icon buttons get a soft tint laid over their own colour, so text contrast holds. */

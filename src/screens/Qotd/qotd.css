@@ -1,0 +1,14 @@
+.qd-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-weight: 700; }
+.qd-pill { padding: .25rem .75rem; border-radius: 999px; border: 2px solid var(--lx-edge, #0D0B1F); background: var(--lx-sun, #FFC530); color: #0D0B1F; font-size: .8125rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.qd-q { display: flex; flex-direction: column; gap: 1rem; }
+.qd-q .ps-foot { position: static; padding: 0; background: none; box-shadow: none; }
+.qd-after { display: flex; flex-direction: column; gap: .375rem; padding: 1.125rem; background: var(--lx-lime, #C8F560); color: #0D0B1F; }
+.qd-after h2 { font-size: 1.25rem; }
+.qd-share { display: flex; flex-wrap: wrap; gap: .75rem; }
+.qd-share .lx-btn { flex: 1 1 12rem; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+.qd-share .lx-btn.ghost { flex: 0 1 auto; }
+.qd-note { font-size: .8125rem; color: var(--lx-muted); }
+.qd-canvas { display: none; }
+.qd-sk { display: block; height: 22rem; border-radius: 1.5rem; }
+/* The share section takes over from Continue here. */
+.qd-q .ps-foot > .lx-btn { display: none; }

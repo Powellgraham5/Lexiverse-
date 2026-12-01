@@ -29,7 +29,7 @@ const ROUTES = [
   ['/word/serendipity', 'word'], ['/word/serendipty', 'word-not-found'], ['/word/fail', 'word-error'], ['/word/defenestrate', 'word-partial'],
   ['/translate', 'translator'], ['/share/serendipity', 'share'],
   ['/progress', 'progress'], ['/words/list/saved', 'list-empty'],
-  ['/learn/paths', 'paths'], ['/learn/path/waec', 'path-waec'], ['/learn/path/emails/email-start', 'lesson'], ['/learn/path/other-exams', 'path-soon'], ['/learn/path/letters', 'path-letters'], ['/learn/path/jamb', 'path-jamb'], ['/learn/bank/jamb', 'bank'], ['/today', 'today-word'], ['/learn/bank/jamb/english', 'bank-setup'], ['/learn/path/toefl', 'path-toefl'], ['/learn/path/ielts', 'path-ielts'], ['/learn/path/sat/test', 'test-intro'], ['/learn/formats', 'formats'], ['/words?tab=notebook', 'notebook'], ['/help', 'help'], ['/privacy', 'privacy'], ['/learn/mock', 'mock-setup'], ['/certificate/emails', 'certificate-locked'],
+  ['/learn/paths', 'paths'], ['/learn/path/waec', 'path-waec'], ['/learn/path/emails/email-start', 'lesson'], ['/learn/path/other-exams', 'path-soon'], ['/learn/path/letters', 'path-letters'], ['/learn/path/jamb', 'path-jamb'], ['/learn/bank/jamb', 'bank'], ['/today', 'today-word'], ['/learn/bank/jamb/english', 'bank-setup'], ['/learn/path/toefl', 'path-toefl'], ['/learn/path/ielts', 'path-ielts'], ['/learn/path/sat/test', 'test-intro'], ['/learn/formats', 'formats'], ['/words?tab=notebook', 'notebook'], ['/help', 'help'], ['/privacy', 'privacy'], ['/question', 'question'], ['/learn/mock', 'mock-setup'], ['/certificate/emails', 'certificate-locked'],
   ['/learn/flashcards', 'flashcards'], ['/learn/quiz', 'quiz'], ['/learn/spell', 'spell'], ['/learn/match', 'match'], ['/learn/setup', 'practice-setup']
 ];
 
@@ -68,6 +68,9 @@ await new Promise((resolve, reject) => {
 });
 
 // Wait for fonts and every finite entrance animation, so contrast is measured on the settled screen.
+// Sets the role chosen at the start (goal and focus) for a context.
+const asRole = (c, goal, focus) => c.addInitScript((pr) => localStorage.setItem('lx-profile', JSON.stringify(pr)), { goal, focus, level: 2, done: true, startedAt: 0 });
+
 const settle = (page) => page.evaluate(async () => {
   await document.fonts.ready;
   const finite = () => document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity && a.playState !== 'finished');
@@ -1063,31 +1066,44 @@ await check('phase 4 screens with data: overflow, axe and 200% text', async () =
 
 
 // Learning paths
-await check('paths: four categories, each with its own destination', async () => {
-  const c = await newContext({ viewport: { width: 390, height: 844 } });
-  const p = await c.newPage();
-  await p.goto(BASE + '/learn');
-  await p.click('a:text("Explore learning paths")');
-  await p.waitForURL('**/learn/paths');
-  for (const [name, desc] of [['Exam preparation', 'IELTS, WAEC, SAT and more'], ['Better writing', 'Essays, reports, stories and letters'], ['Work and career', 'Emails, meetings and interviews']]) {
-    await p.waitForSelector(`.pt-cat:has(h2:text("${name}")):has-text("${desc}")`);
-  }
-  assert.equal(await p.locator('.pt-cat').count(), 3, 'exactly three categories');
-  for (const row of ['IELTS', 'WAEC / NECO English', 'SAT', 'Essays', 'Reports', 'Stories', 'Letters', 'Emails', 'Meetings', 'Interviews']) {
-    assert.equal(await p.locator(`a.pt-row:has-text("${row}")`).count() >= 1, true, `${row} opens a course`);
-  }
+await check('paths: each role sees only its own courses, and each course opens', async () => {
+  const roles = [
+    ['x', 'waec', 'Exam preparation', ['WAEC / NECO English', 'IELTS', 'SAT', 'JAMB', 'TOEFL'], ['Essays', 'Emails', 'Meetings']],
+    ['w', 'essays', 'Better writing', ['Essays', 'Reports', 'Stories', 'Letters'], ['IELTS', 'Emails', 'JAMB']],
+    ['k', 'emails', 'Work and career', ['Emails', 'Meetings', 'Interviews'], ['IELTS', 'Essays', 'WAEC']]
+  ];
   const titles = {};
-  for (const [cat, row, id] of [['Exam preparation', 'WAEC / NECO English', 'waec'], ['Better writing', 'Essays', 'essays'], ['Work and career', 'Emails', 'emails']]) {
+  for (const [goal, focus, name, mine, others] of roles) {
+    const c = await newContext({ viewport: { width: 390, height: 844 } });
+    await asRole(c, goal, focus);
+    const p = await c.newPage();
     await p.goto(BASE + '/learn/paths');
-    await p.click(`.pt-cat:has(h2:text("${cat}")) a.pt-row:has-text("${row}")`);
-    await p.waitForURL(`**/learn/path/${id}`);
+    await p.waitForSelector(`.pt-cat:has(h2:text("${name}"))`);
+    assert.equal(await p.locator('.pt-cat').count(), 1, `${name}: only its own category`);
+    assert.equal(await p.locator('.pt-filter').count(), 0, 'no filter to other roles');
+    for (const row of mine) assert.ok(await p.locator(`a.pt-row:has-text("${row}")`).count() >= 1, `${name} shows ${row}`);
+    // Course titles only: descriptions can mention other skills (WAEC lists "essays").
+    for (const row of others) assert.equal(await p.locator(`.pt-row b:has-text("${row}")`).count(), 0, `${name} hides ${row}`);
+    await p.click(`a.pt-row:has-text("${mine[0]}")`);
+    await p.waitForURL(`**/learn/path/${focus}`);
     await p.waitForSelector('.pd-lesson');
-    titles[id] = (await p.textContent('#main h1')).trim();
+    titles[focus] = (await p.textContent('#main h1')).trim();
+    if (goal === 'x') {
+      await p.goto(BASE + '/learn/paths');
+      assert.equal(await p.locator('.pt-row.soon a, a.pt-row.soon').count(), 0, 'coming-soon items are not links');
+      assert.ok(await p.locator('.pt-row.soon:has-text("More examinations")').count());
+    }
+    await c.close();
   }
   assert.equal(new Set(Object.values(titles)).size, 3, 'each path is different');
+  // Everyday English: its own word practice, no exam, writing or work courses.
+  const c = await newContext({ viewport: { width: 390, height: 844 } });
+  const p = await c.newPage();
   await p.goto(BASE + '/learn/paths');
-  assert.equal(await p.locator('.pt-row.soon a, a.pt-row.soon').count(), 0, 'coming-soon items are not links');
-  assert.ok(await p.locator('.pt-row.soon:has-text("More examinations")').count());
+  await p.waitForSelector('.pt-cat:has(h2:text("Everyday English"))');
+  assert.equal(await p.locator('.pt-cat').count(), 1);
+  assert.equal(await p.locator('.pt-row b:has-text("IELTS"), .pt-row b:has-text("Emails"), .pt-row b:has-text("Essays")').count(), 0);
+  assert.equal(await p.locator('a.pd-test:has-text("Writing formats")').count(), 0);
   await c.close();
 });
 
@@ -1109,8 +1125,11 @@ await check('roles: Practice and Courses show only what the chosen role needs', 
   assert.match(await p.textContent('.pt-cat h2'), /Work and career/);
   assert.match(await p.textContent('.pt-cat .pt-row'), /Emails/, 'their course comes first');
   assert.ok(await p.isVisible('.pt-yours'));
-  await p.click('.pt-filter button:text("All")');
-  assert.equal(await p.locator('.pt-cat').count(), 3, 'All still shows every course');
+  assert.equal(await p.locator('.pt-filter').count(), 0, 'no way to other roles\' courses');
+  await p.goto(BASE + '/learn/formats');
+  await p.waitForSelector('.fm-group');
+  assert.equal(await p.locator('.fm-chip:text("IELTS"), .fm-chip:text("Essays, stories and reports")').count(), 0, 'formats: only work layouts');
+  assert.ok(await p.locator('.fm-chip:text("Emails")').count());
   await c.close();
   // JAMB: the mock exam and their subjects.
   c = await as({ goal: 'x', focus: 'jamb', level: 2, done: true, startedAt: 0 });
@@ -1184,8 +1203,40 @@ await check('privacy: the page explains storage, outside services and telemetry,
   await c.close();
 });
 
+await check('question of the day: JAMB home shows it, answer it, share the picture, and the link opens the same question', async () => {
+  const c = await newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  await asRole(c, 'x', 'jamb');
+  const p = await c.newPage();
+  await p.goto(BASE + '/');
+  await p.waitForSelector('.hm-qotd');
+  const teaser = await p.textContent('.hm-qotd b');
+  await p.click('.hm-qotd');
+  await p.waitForURL('**/question');
+  await p.waitForSelector('.lx-opt');
+  const q = (await p.textContent('.ls-q')).trim();
+  assert.ok(q.startsWith(teaser.replace(/…$/, '').trim().slice(0, 30)), 'the home card shows the same question');
+  await p.locator('.lx-opt').first().click();
+  await p.waitForSelector('.qd-after');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('button:has-text("Share to WhatsApp")')]);
+  assert.match(dl.suggestedFilename(), /^jamb-question-\d{4}-\d{2}-\d{2}\.png$/);
+  const wa = await p.getAttribute('a:has-text("Send as text")', 'href');
+  assert.match(decodeURIComponent(wa), /JAMB question of the day[\s\S]*A\. [\s\S]*\/question\?d=\d{4}-\d{2}-\d{2}/);
+  const link = decodeURIComponent(wa).match(/(http\S+\/question\?d=\S+)/)[1];
+  // A friend opening the link sees the same question, whatever their role.
+  const c2 = await newContext({ viewport: { width: 390, height: 844 } });
+  const p2 = await c2.newPage();
+  await p2.goto(link);
+  await p2.waitForSelector('.ls-q');
+  assert.equal((await p2.textContent('.ls-q')).trim(), q);
+  await p2.goto(BASE + '/');
+  assert.equal(await p2.locator('.hm-qotd').count(), 0, 'not on an Everyday learner\'s home');
+  await c2.close();
+  await c.close();
+});
+
 await check('paths: a full WAEC lesson by keyboard, then progress shows', async () => {
   const c = await newContext({ viewport: { width: 390, height: 844 } });
+  await asRole(c, 'x', 'waec');
   const p = await c.newPage();
   await p.goto(BASE + '/learn/path/waec/waec-concord');
   await p.waitForSelector('h1:text("Find the real subject")');
@@ -1281,6 +1332,7 @@ await check('paths: every course runs from an introduction to a final assessment
 
 await check('jamb bank: subjects, a 20-question untimed set with explanations, then a new set and a timed set', async () => {
   const c = await newContext({ viewport: { width: 390, height: 844 } });
+  await asRole(c, 'x', 'jamb');
   const p = await c.newPage();
   await p.goto(BASE + '/learn/paths');
   await p.click('a.pt-row:has-text("JAMB")');
@@ -1389,7 +1441,7 @@ await check('guides: every category and path explains how to use it', async () =
   const p = await c.newPage();
   await p.goto(BASE + '/learn/paths');
   await p.waitForSelector('.pt-cat');
-  assert.equal(await p.locator('.pt-cat .pt-how').count(), 3);
+  assert.equal(await p.locator('.pt-cat .pt-how').count(), 1, 'the learner\'s own category explains how it works');
   for (const id of ['waec', 'ielts', 'sat', 'jamb', 'toefl', 'essays', 'reports', 'stories', 'letters', 'emails', 'meetings', 'interviews']) {
     await p.goto(BASE + `/learn/path/${id}`);
     await p.waitForSelector('.pd-guide li');
@@ -1406,6 +1458,7 @@ await check('guides: every category and path explains how to use it', async () =
 
 await check('formats: open a layout, copy it, save it to the notebook and find it there', async () => {
   const c = await newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  await asRole(c, 'x', 'ielts');
   const p = await c.newPage();
   await p.goto(BASE + '/learn/paths');
   await p.click('a.pd-test:has-text("Writing formats")');
@@ -1562,6 +1615,7 @@ await check('critique: path screens are styled on a fresh load (back button size
 
 await check('critique: focus lands on the new heading after opening a path', async () => {
   const c = await newContext({ viewport: { width: 390, height: 844 } });
+  await asRole(c, 'x', 'ielts');
   const p = await c.newPage();
   await p.goto(BASE + '/learn/paths');
   await p.click('a.pt-row:has-text("IELTS")');

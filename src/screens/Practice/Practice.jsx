@@ -80,6 +80,9 @@ export default function Practice() {
           </ul>
         </section>
       )}
+      {jamb && (
+        <a class="pd-test" href="/question"><LearnIcon /><span><b>Question of the day</b><span>One JAMB question, then share it on WhatsApp</span></span><ChevronIcon /></a>
+      )}
       {course && (
         <a class="pd-test" href="/learn/formats"><PenIcon /><span><b>Writing formats</b><span>Layouts and models you can copy</span></span><ChevronIcon /></a>
       )}

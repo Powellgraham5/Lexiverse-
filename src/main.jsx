@@ -46,6 +46,7 @@ const Settings = lazy(() => import('./screens/Me/Settings.jsx'));
 const Practice = lazy(() => import('./screens/Practice/Practice.jsx'));
 const Help = lazy(() => import('./screens/Help/Help.jsx'));
 const Privacy = lazy(() => import('./screens/Help/Privacy.jsx'));
+const Qotd = lazy(() => import('./screens/Qotd/Qotd.jsx'));
 const NotFound = lazy(() => import('./screens/NotFound/NotFound.jsx'));
 
 // A screen that shows one item (a word, a lesson, a subject) starts fresh when the item changes,
@@ -91,6 +92,7 @@ function App() {
               <Route path="/settings" component={Settings} />
               <Route path="/help" component={Help} />
               <Route path="/privacy" component={Privacy} />
+              <Route path="/question" component={Qotd} />
               <Route path="/practice" component={Practice} />
               <Route path="/courses" component={Paths} />
               <Route path="/dictionary" component={Search} />

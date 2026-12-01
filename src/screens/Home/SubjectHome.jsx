@@ -10,6 +10,8 @@ import { JAMB_SUBJECTS, mySubjects, saveMySubjects, loadBank, loadBankProgress, 
 import { ticksToday } from '../../lib/plan.js';
 import { loadMocks, bestMock } from '../../lib/mock.js';
 import { DailyPlan } from '../../components/DailyPlan.jsx';
+import { questionOfTheDay } from '../../lib/qotd.js';
+import { dayKey } from '../../lib/daily.js';
 import { ScoreChart, WeakTopics } from '../../components/ScoreChart.jsx';
 import { FORMAT_GROUP, Performance, weakLessons } from '../Paths/PathDetail.jsx';
 import { CATEGORIES } from '../Paths/Paths.jsx';
@@ -41,6 +43,8 @@ function JambHome() {
   const [picking, setPicking] = useState(false);
   const [best, setBest] = useState(undefined);
   useEffect(() => { loadMocks().then((h) => setBest(bestMock(h))).catch(() => setBest(null)); }, []);
+  const [qotd, setQotd] = useState(null);
+  useEffect(() => { questionOfTheDay(dayKey()).then(setQotd).catch(() => {}); }, []);
   useEffect(() => {
     let live = true;
     // Only the learner's own subjects: the other banks load when they are opened.
@@ -88,6 +92,14 @@ function JambHome() {
           : { id: 'bank', label: `A set in ${title(leastSeen || mine[1] || 'english')}`, detail: 'The subject you have practised least', href: `/learn/bank/jamb/${leastSeen || mine[1] || 'english'}`, done: Boolean(ticks.bank) },
         { id: 'lesson', label: 'One Use of English lesson', detail: 'Grammar, comprehension or oral forms', href: '/learn/path/jamb', done: Boolean(ticks.lesson) }
       ]} /></div>
+
+      {qotd && (
+        <a class="hm-qotd lx-rise lx-d2" href="/question">
+          <span class="hm-qotd-tag">Question of the day · {qotd.title}</span>
+          <b>{qotd.q.q.length > 110 ? `${qotd.q.q.slice(0, 107).trim()}…` : qotd.q.q}</b>
+          <span class="hm-qotd-go">Answer it, then share it on WhatsApp <ChevronIcon size={18} /></span>
+        </a>
+      )}
 
       <ul class="hm-stats lx-rise lx-d2" aria-label="Your numbers">
         <li class="sky"><b>{mine.reduce((n, id) => n + (info[id]?.seen || 0), 0)}</b><span>questions seen</span></li>

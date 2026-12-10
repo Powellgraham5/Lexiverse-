@@ -3,6 +3,16 @@
 Newest first. One short entry per push. The live deploy is checked after each push, so each entry
 records the previous push's deploy result.
 
+## 2026-12-10: Revision sets from mock mistakes
+
+- Built: questions missed or left blank in a mock go to revision sets (/learn/revise), one per
+  subject plus all mixed. Two right answers in a row clears a question. Linked from mock results,
+  the JAMB home plan and Practice. Mock and practice sets now save before showing results. Commit 5636991.
+- Tests: npm test (152) and the full npm run e2e (471) passed.
+- Previous push (lesson save fix): live bundle matched dist; GitHub CI passed. Workers Builds still
+  runs twice per push (one success, one instant failure): owner to remove the duplicate in Cloudflare.
+- Next: sign-in to sync (needs a Supabase project URL and anon key), or streak badges and share cards.
+
 ## 2026-12-10: Lessons and practice tests save before showing results
 
 - Fixed: a finished lesson or practice test now saves before "Lesson complete!" shows. Leaving at

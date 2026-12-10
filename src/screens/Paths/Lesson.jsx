@@ -26,8 +26,9 @@ export default function Lesson() {
   const [stage, setStage] = useState({ part: 'cards', i: 0 });
   const [log, setLog] = useState([]);
   const started = useRef(Date.now());
+  const finishing = useRef(false);
 
-  useEffect(() => { setStage({ part: 'cards', i: 0 }); setLog([]); started.current = Date.now(); }, [params.lesson]);
+  useEffect(() => { setStage({ part: 'cards', i: 0 }); setLog([]); started.current = Date.now(); finishing.current = false; }, [params.lesson]);
   // Each new card or exercise moves focus to its heading, so screen readers start at the top.
   useEffect(() => { const h = document.querySelector('#main h1'); if (h && stage.i + (stage.part === 'cards' ? 0 : 1) > 0) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } scrollTo(0, 0); }, [stage]);
 
@@ -40,11 +41,14 @@ export default function Lesson() {
   const nextLesson = lessons[lessons.indexOf(lesson) + 1];
 
   async function finish(entries) {
-    // Show the results first, so a second tap on the last Continue cannot finish the lesson twice.
-    setStage({ part: 'done', i: 0 });
+    // Save before showing the results, so leaving at once never loses the lesson. The ref stops a
+    // second tap on the last Continue from finishing it twice while the save runs.
+    if (finishing.current) return;
+    finishing.current = true;
     const graded = entries.filter((e) => e.ok !== null);
     const score = graded.filter((e) => e.ok).length;
     await markLessonDone(path.id, lesson.id, { score, total: graded.length }).catch(() => {});
+    setStage({ part: 'done', i: 0 });
     recordActivity('review', undefined, undefined, Math.max(1, Math.round((Date.now() - started.current) / 60000)));
     tick('lesson');
   }
@@ -63,7 +67,7 @@ export default function Lesson() {
       <div class="ps">
         <Results title="Lesson complete!" score={graded.filter((e) => e.ok).length} total={graded.length} unit="correct"
           missed={graded.filter((e) => !e.ok).map((e) => ({ word: e.word, detail: e.detail, link: false }))}
-          onRetry={() => { setLog([]); setStage({ part: 'cards', i: 0 }); started.current = Date.now(); }} retryLabel="Do it again"
+          onRetry={() => { setLog([]); setStage({ part: 'cards', i: 0 }); started.current = Date.now(); finishing.current = false; }} retryLabel="Do it again"
           doneHref={nextLesson ? `/learn/path/${path.id}/${nextLesson.id}` : back} doneLabel={nextLesson ? `Next: ${nextLesson.title}` : 'Back to the path'}
           extra={<>
             {path.improve && <section class="pd-card lx-card ls-improve" aria-labelledby="ls-improve-h"><h2 id="ls-improve-h">To improve further</h2><ul class="pd-improve">{path.improve.slice(0, 2).map((t) => <li key={t}>{t}</li>)}</ul></section>}

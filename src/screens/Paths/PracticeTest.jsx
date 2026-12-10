@@ -38,6 +38,7 @@ export default function PracticeTest() {
   const [say, setSay] = useState('');
   const started = useRef(0);
   const took = useRef(0);
+  const finishing = useRef(false);
   const back = `/learn/path/${params.id}`;
 
   // Each new question (and the results) moves focus to its heading, so keyboard and screen reader
@@ -68,12 +69,16 @@ export default function PracticeTest() {
       const a = picked.current[entries.length + k];
       return a ? { ...a, word: x.q, link: false } : { ok: false, word: x.q, detail: 'Not answered in time.', link: false };
     })];
-    setLog(all);
-    setPhase('done');
+    // Save before showing the results, so leaving at once never loses the score. The ref stops the
+    // last answer and the timer running out from finishing the test twice while the save runs.
+    if (finishing.current) return;
+    finishing.current = true;
     const score = all.filter((e) => e.ok).length;
     const secs = Math.round((Date.now() - started.current) / 1000);
     took.current = secs;
     await recordTest(path.id, { score, total: items.length, secs }).catch(() => {});
+    setLog(all);
+    setPhase('done');
     recordActivity('quiz', undefined, undefined, Math.max(1, Math.round(secs / 60)));
     tick('test');
     if (timedOut) setSay('Time is up');
@@ -89,7 +94,7 @@ export default function PracticeTest() {
     untimedRef.current = untimed;
     if (again) setAttempt((n) => n + 1);
     picked.current = {};
-    started.current = Date.now();
+    started.current = Date.now(); finishing.current = false;
     setLog([]); setI(0);
     const t = TIMER.start(items.length * SECS_PER_QUESTION);
     setTimer(untimed ? TIMER.off(t) : t);

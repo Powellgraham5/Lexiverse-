@@ -10,6 +10,7 @@ import { JAMB_SUBJECTS, mySubjects, saveMySubjects, loadBank, loadBankProgress, 
 import { ticksToday } from '../../lib/plan.js';
 import { loadMocks, bestMock } from '../../lib/mock.js';
 import { DailyPlan } from '../../components/DailyPlan.jsx';
+import { UtmeCountdown } from '../../components/UtmeCountdown.jsx';
 import { questionOfTheDay } from '../../lib/qotd.js';
 import { dayKey } from '../../lib/daily.js';
 import { ScoreChart, WeakTopics } from '../../components/ScoreChart.jsx';
@@ -75,6 +76,8 @@ function JambHome() {
   return (
     <div class="hm">
       <HomeHead eyebrow="JAMB UTME" title="Ready for JAMB?" />
+
+      <div class="uc-wrap lx-rise lx-d1"><UtmeCountdown /></div>
 
       <section class="hm-mock lx-rise lx-d1" aria-labelledby="hm-mock-h">
         <p class="hm-mock-eyebrow" id="hm-mock-h">JAMB mock exam</p>

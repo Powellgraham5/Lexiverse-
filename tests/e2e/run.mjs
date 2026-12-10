@@ -1203,6 +1203,60 @@ await check('privacy: the page explains storage, outside services and telemetry,
   await c.close();
 });
 
+await check('utme countdown: days to go, milestones, my own exam day, calendar file, and after the exam', async () => {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const c = await newContext({ viewport: { width, height }, acceptDownloads: true });
+    await asRole(c, 'x', 'jamb');
+    const p = await c.newPage();
+    await p.goto(BASE + '/');
+    await p.waitForSelector('.uc-days');
+    assert.equal((await p.textContent('.uc-days')).trim(), '140days to go', 'fixed day 26 October 2026');
+    assert.match(await p.textContent('.uc-date'), /Starts Monday 15 March 2027/);
+    assert.deepEqual(await p.locator('.uc-steps li').allTextContents(), ['15 JanuaryRegistration closes, in 81 days', '20 FebruaryOptional JAMB mock exam, in 117 days']);
+    await settle(p);
+    assert.deepEqual(await overflow(p), [], `countdown overflow at ${width}`);
+    assert.deepEqual(await axe(p), [], `countdown axe at ${width}`);
+    await p.screenshot({ path: `${SHOTS}utme-countdown-${width}.png` });
+    if (width === 390) {
+      await p.click('button:text("Set my exam day")');
+      await p.fill('.lx-sheet input[type="date"]', '2027-03-19');
+      await p.click('button:text("Save my exam day")');
+      await p.waitForSelector('.uc-eyebrow:text("Your UTME")');
+      assert.equal(await p.textContent('.uc-days b'), '144');
+      assert.match(await p.textContent('.uc-date'), /Your exam: Friday 19 March 2027/);
+      const [dl] = await Promise.all([p.waitForEvent('download'), p.click('button:text("Add to calendar")')]);
+      assert.equal(dl.suggestedFilename(), 'my-utme.ics');
+      await p.reload();
+      await p.waitForSelector('.uc-eyebrow:text("Your UTME")');
+      await p.click('button:text("Change my exam day")');
+      await p.click('button:text("Use JAMB’s start date")');
+      await p.waitForSelector('.uc-eyebrow:text("UTME 2027")');
+      assert.equal(await p.textContent('.uc-days b'), '140');
+      assert.equal(await p.evaluate(() => localStorage.getItem('lx-utme')), null);
+    }
+    await c.close();
+  }
+  // Large text: the card still fits on a phone.
+  const big = await newContext({ viewport: { width: 390, height: 844 } });
+  await asRole(big, 'x', 'jamb');
+  await big.addInitScript(() => localStorage.setItem('lx-settings', JSON.stringify({ textScale: 2 })));
+  const bp = await big.newPage();
+  await bp.goto(BASE + '/');
+  await bp.waitForSelector('.uc-days');
+  await settle(bp);
+  assert.deepEqual(await overflow(bp), [], 'countdown at 200% text');
+  await big.close();
+  // After the UTME window the card says the next dates are not out yet.
+  const after = await newContext({ viewport: { width: 390, height: 844 } });
+  await after.clock.setFixedTime(new Date('2027-04-02T10:00:00'));
+  await asRole(after, 'x', 'jamb');
+  const ap = await after.newPage();
+  await ap.goto(BASE + '/');
+  await ap.waitForSelector('.uc-big:text("The 2027 UTME is over")');
+  assert.equal(await ap.locator('.uc-btn').count(), 0);
+  await after.close();
+});
+
 await check('question of the day: JAMB home shows it, answer it, share the picture, and the link opens the same question', async () => {
   const c = await newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
   await asRole(c, 'x', 'jamb');

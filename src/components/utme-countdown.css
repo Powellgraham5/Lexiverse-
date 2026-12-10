@@ -1,0 +1,31 @@
+/* The UTME countdown sticker on the JAMB home */
+.uc { position: relative; overflow: clip; isolation: isolate; display: flex; flex-direction: column; gap: .875rem; padding: 1.25rem; border-radius: 24px; border: 2px solid var(--lx-edge, #0D0B1F); box-shadow: var(--lx-stick, 4px 4px 0 #0D0B1F); background: var(--lx-lime, #C8F560); color: #0D0B1F; }
+.uc::before { content: ''; position: absolute; z-index: -1; width: 6rem; height: 6rem; right: -1.75rem; top: -2rem; border-radius: 50%; background: var(--lx-pink, #FF8AD0); border: 2px solid #0D0B1F; animation: hm-float 6s ease-in-out infinite; }
+.uc-main { display: flex; flex-direction: column; gap: .375rem; }
+.uc-eyebrow { margin: 0; font-family: inherit; font-size: .8125rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.uc-days { display: flex; align-items: flex-end; gap: .5rem; margin: 0; }
+.uc-days b { font-family: var(--lx-font-display); font-size: 4rem; line-height: .9; letter-spacing: -.05em; font-variant-numeric: tabular-nums; animation: lx-pop .55s var(--lx-pop) both; }
+.uc-days span { font-weight: 800; font-size: 1.125rem; padding-bottom: .4rem; }
+.uc-big { margin: 0; font-family: var(--lx-font-display); font-size: 1.75rem; line-height: 1.15; }
+.uc-date { margin: 0; font-weight: 700; }
+.uc-tip { margin: 0; max-width: 30rem; font-size: .9375rem; line-height: 1.5; }
+.uc-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .375rem; }
+.uc-btn { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.125rem; border-radius: 16px; border: 2px solid #0D0B1F; box-shadow: 3px 3px 0 #0D0B1F; background: #0D0B1F; color: #FFFFFF; font: inherit; font-weight: 800; cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+.uc-btn.ghost { background: #FFFFFF; color: #0D0B1F; }
+.uc-btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #0D0B1F; }
+.uc-btn:active { transform: translate(3px, 3px); box-shadow: none; }
+.uc-btn:focus-visible { outline: 3px solid #0D0B1F; outline-offset: 3px; }
+.uc-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.uc-steps li { display: flex; flex-direction: column; padding: .625rem .875rem; border: 2px solid #0D0B1F; border-radius: 16px; background: #FFFFFF; }
+.uc-steps b { font-family: var(--lx-font-display); font-size: 1rem; }
+.uc-steps span { font-size: .9375rem; }
+.uc-note { margin: 0; font-size: .8125rem; font-weight: 600; max-width: 34rem; }
+.uc-reset { margin-top: .5rem; }
+:root[data-large-text] .uc-days b { font-size: 2.5rem; }
+:root[data-motion="reduce"] .uc::before, :root[data-motion="reduce"] .uc-days b { animation: none; }
+@media (min-width: 768px) {
+  .uc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); align-items: start; gap: .875rem 1.5rem; }
+  .uc-note { grid-column: 1 / -1; }
+}
+:root[data-large-text] .uc { display: flex; }
+@media (min-width: 1024px) { .hm > .uc-wrap { grid-column: 1 / -1; } }

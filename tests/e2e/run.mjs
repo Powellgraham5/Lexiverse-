@@ -1960,6 +1960,74 @@ await check('JAMB mock exam: sit, flag, leave, resume, submit and review', async
   await settle(p);
   assert.deepEqual(await axe(p), [], 'results axe');
   assert.equal(await p.evaluate(() => localStorage.getItem('lx-mock-run')), null, 'the finished paper is cleared');
+  // Every wrong or blank answer goes to the revision sets.
+  const revise = await p.textContent('.mk-revise b');
+  const n = Number(revise.match(/Revise your (\d+) mistakes/)[1]);
+  assert.ok(n >= 63 && n <= 65, `mistakes saved: ${n}`);
+  await p.click('.mk-revise');
+  await p.waitForSelector('h1:text("Revision sets")');
+  await p.waitForSelector(`.pd-test:has-text("${n} questions to revise")`);
+  assert.equal(await p.locator('.bk-subjects a.pt-row').count(), 4, 'one set per mock subject');
+  await c.close();
+});
+
+await check('revision sets: start empty, revise one subject, clear questions after two right answers', async () => {
+  const chem = (await import('../../src/content/banks/jamb/chemistry.js')).default.questions;
+  const right = async (p) => {
+    const q = (await p.textContent('.ls-q')).trim();
+    const x = chem.find((c) => c.q === q);
+    await p.locator('.lx-opt', { hasText: x.options[x.answer] }).first().click();
+    await p.waitForSelector('.lx-feedback');
+    await p.click('button:text("Continue")');
+  };
+  const c = await newContext({ viewport: { width: 390, height: 844 } });
+  await asRole(c, 'x', 'jamb');
+  const p = await c.newPage();
+  await p.goto(BASE + '/learn/revise');
+  await p.waitForSelector('h2:text("Nothing to revise yet")');
+  assert.ok(await p.isVisible('a.lx-btn[href="/learn/mock"]'));
+  await seedKv(p, 'revise:jamb', { items: {
+    ch1: { subject: 'chemistry', added: 1, misses: 2, right: 0 },
+    ch2: { subject: 'chemistry', added: 2, misses: 1, right: 1 },
+    ch3: { subject: 'chemistry', added: 3, misses: 1, right: 0 }
+  } });
+  for (const [w, h] of [[390, 844], [1440, 900]]) {
+    await p.setViewportSize({ width: w, height: h });
+    await p.goto(BASE + '/learn/revise');
+    await p.waitForSelector('a.pt-row:has-text("Chemistry"):has-text("3 to revise")');
+    await settle(p);
+    assert.deepEqual(await overflow(p), [], `revise list overflow at ${w}`);
+    assert.deepEqual(await axe(p), [], `revise list axe at ${w}`);
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  // The JAMB home puts the revision set in today's plan, and Practice links to it.
+  await p.goto(BASE + '/');
+  await p.waitForSelector('a.dp-task:has-text("Revise your mock mistakes"):has-text("3 questions waiting")');
+  await p.goto(BASE + '/practice');
+  await p.waitForSelector('a.pd-test[href="/learn/revise"]:has-text("3 questions from your mock exams")');
+  await p.goto(BASE + '/learn/revise');
+  await p.click('a.pt-row:has-text("Chemistry")');
+  await p.waitForSelector('h1:text("Revise: Chemistry")');
+  assert.match(await p.textContent('.pt-sub'), /3 questions to revise/);
+  await settle(p);
+  assert.deepEqual(await axe(p), [], 'revise setup axe');
+  await p.click('button:text("Untimed: take your time")');
+  for (let i = 0; i < 3; i++) await right(p);
+  await p.waitForSelector('h1:text("Revision set done!")');
+  assert.match(await p.textContent('.bk-rev-sum'), /1 cleared from your revision set\. 2 still to revise\./);
+  assert.equal(await p.locator('.bk-chbox').count(), 0, 'no challenge box on revision');
+  await settle(p);
+  assert.deepEqual(await axe(p), [], 'revise results axe');
+  await p.click('button:text("Next revision set")');
+  for (let i = 0; i < 2; i++) await right(p);
+  await p.waitForSelector('h1:text("All revised!")');
+  assert.match(await p.textContent('.bk-rev-sum'), /2 cleared.*Nothing left to revise here\./);
+  assert.equal(await p.locator('button:text("Next revision set")').count(), 0);
+  await p.click('a.lx-btn:text("Revision sets")');
+  await p.waitForSelector('h2:text("Nothing to revise yet")');
+  // A subject with nothing to revise says so.
+  await p.goto(BASE + '/learn/bank/jamb/physics?revise=1');
+  await p.waitForSelector('.pt-sub:has-text("Nothing to revise here")');
   await c.close();
 });
 

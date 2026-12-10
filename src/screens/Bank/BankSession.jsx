@@ -13,6 +13,7 @@ import { ScoreChart, WeakTopics } from '../../components/ScoreChart.jsx';
 import { toast } from '../../components/toast.jsx';
 import { CopyIcon, ShareIcon } from '../../app/icons.jsx';
 import { recordActivity } from '../../lib/streak.js';
+import { loadRevision, recordRevision, revisionCounts, revisionIds, SET_SIZE } from '../../lib/revision.js';
 import { VIEWS } from '../Paths/exercises.jsx';
 import '../../components/options.css';
 import '../Learn/practice.css';
@@ -30,13 +31,22 @@ export default function BankSession() {
   const { params, query } = useRoute();
   const challenge = readChallenge(query);
   const topic = query.topic ? String(query.topic) : '';
+  // Revision: the questions this learner got wrong in mock exams (see lib/revision.js).
+  const revise = query.revise === '1';
+  const [rev, setRev] = useState(null);
+  const [cleared, setCleared] = useState(0);
   const [bank, setBank] = useState(undefined);
   const [prog, setProg] = useState(null);
   const mix = params.subject === 'mix';
   const [seenBy, setSeenBy] = useState({});
   useEffect(() => {
+    if (revise) loadRevision().then(setRev).catch(() => setRev({ items: {} }));
+  }, [revise]);
+  useEffect(() => {
+    if (revise && !rev) return;
     if (mix) {
-      const ids = challenge?.subs.length ? challenge.subs : mySubjects();
+      const revSubs = revise ? Object.keys(revisionCounts(rev).by) : [];
+      const ids = revise ? (revSubs.length ? revSubs : mySubjects()) : challenge?.subs.length ? challenge.subs : mySubjects();
       Promise.all([loadMix(ids), ...ids.map(loadBankProgress)])
         .then(([b, ...ps]) => {
           const by = Object.fromEntries(ids.map((id, k) => [id, ps[k].seen || {}]));
@@ -48,8 +58,9 @@ export default function BankSession() {
     }
     Promise.all([loadBank(params.subject), loadBankProgress(params.subject)])
       .then(([b, p]) => { setBank(b); setProg(p); }).catch(() => setBank(null));
-  }, [params.subject]);
-  usePage(bank ? `JAMB ${bank.title}` : 'JAMB practice');
+  }, [params.subject, Boolean(rev)]);
+  const setName = revise ? (mix ? 'All subjects' : bank?.title) : bank?.title;
+  usePage(bank ? `${revise ? 'Revise' : 'JAMB'} ${setName}` : 'JAMB practice');
 
   const [size, setSize] = useState(mix ? '10' : '20');
   const [items, setItems] = useState([]);
@@ -61,7 +72,8 @@ export default function BankSession() {
   const picked = useRef({});
   const started = useRef(0);
   const took = useRef(0);
-  const back = params.subject === 'mix' ? '/' : '/learn/bank/jamb';
+  const finishing = useRef(false);
+  const back = revise ? '/learn/revise' : params.subject === 'mix' ? '/' : '/learn/bank/jamb';
 
   // Each new question (and the results) moves focus to its heading, so keyboard and screen reader
   // users start at the question instead of the top of the page.
@@ -90,6 +102,7 @@ export default function BankSession() {
     setItems(set.map((q) => ({ ...q, type: 'choice', key: q.id })));
     picked.current = {};
     started.current = Date.now();
+    finishing.current = false;
     setLog([]); setI(0); setSay('');
     const t = TIMER.start(set.length * SECS_PER_QUESTION);
     setTimer(timed ? t : TIMER.off(t));
@@ -98,8 +111,10 @@ export default function BankSession() {
   // A challenge replays the sender's exact questions; a topic session draws from one topic only.
   const challengeSet = () => challenge.ids.map((id) => bank.questions.find((q) => q.id === id)).filter(Boolean);
   const pool = !bank ? [] : topic ? bank.questions.filter((q) => q.topic === topic) : bank.questions;
+  const revPool = !bank || !rev ? [] : revisionIds(rev, mix ? 'mix' : bank.id, SET_SIZE).map((id) => bank.questions.find((q) => q.id === id)).filter(Boolean);
   const fresh = (timed) => begin(
-    challenge && phase === 'setup' ? challengeSet()
+    revise ? drawSet(revPool, revPool.length, {})
+      : challenge && phase === 'setup' ? challengeSet()
       : mix ? drawMix(bank, Number(size), seenBy)
       : drawSet(pool, size === 'all' ? pool.length : Math.min(Number(size), pool.length), prog.seen),
     timed);
@@ -109,8 +124,10 @@ export default function BankSession() {
       const a = picked.current[entries.length + k];
       return a ? { ...a, id: x.id, word: short(x.q), link: false } : { ok: false, id: x.id, word: short(x.q), detail: `Not answered in time. The answer is “${x.options[x.answer]}”. ${x.why}`, link: false };
     })];
-    setLog(all);
-    setPhase('done');
+    // Save before showing the results, so leaving straight away loses nothing. The ref stops the
+    // last answer and the timer running out from finishing the set twice while the save runs.
+    if (finishing.current) return;
+    finishing.current = true;
     const secs = Math.round((Date.now() - started.current) / 1000);
     took.current = secs;
     if (mix) {
@@ -124,8 +141,14 @@ export default function BankSession() {
       const next = await recordBankSession(bank.id, { score: all.filter((e) => e.ok).length, total: items.length, secs, ids: items.map((x) => x.id), results: items.map((x, k) => ({ topic: x.topic, ok: all[k].ok })) }).catch(() => null);
       if (next) setProg(next);
     }
+    if (revise) {
+      const done = await recordRevision(items.map((x, k) => ({ id: x.id, ok: all[k].ok }))).catch(() => null);
+      if (done) { setRev(done.store); setCleared(done.cleared); }
+    }
+    setLog(all);
+    setPhase('done');
     recordActivity('quiz', undefined, undefined, Math.max(1, Math.round(secs / 60)));
-    tick(mix ? 'mix' : 'bank');
+    tick(revise ? 'revise' : mix ? 'mix' : 'bank');
     if (topic) tick('topic');
     if (timedOut) setSay('Time is up');
   }
@@ -137,11 +160,41 @@ export default function BankSession() {
     else setI(i + 1);
   }
 
-  if (bank === undefined) return <div class="ps" aria-busy="true"><SessionTop done={0} total={0} label="JAMB practice" closeHref={back} /><h1 class="lx-sr">JAMB practice</h1></div>;
+  if (bank === undefined || (revise && !rev)) return <div class="ps" aria-busy="true"><SessionTop done={0} total={0} label="JAMB practice" closeHref={back} /><h1 class="lx-sr">JAMB practice</h1></div>;
   if (!bank) return <div class="ps"><SessionTop done={0} total={0} label="JAMB practice" closeHref={back} /><ErrorCard title="This subject isn't ready yet">Pick another subject.</ErrorCard><a class="lx-btn" href={back}>All subjects</a></div>;
 
   if (phase === 'setup' && challenge && !challengeSet().length) {
     return <div class="ps"><SessionTop done={0} total={0} label="JAMB practice" closeHref={back} /><ErrorCard title="This challenge link doesn't work">It may have been cut short when it was shared. You can still practise this subject.</ErrorCard><a class="lx-btn" href={`/learn/bank/jamb/${params.subject}`}>Practise {bank.title}</a></div>;
+  }
+  if (phase === 'setup' && revise) {
+    const left = revisionCounts(rev);
+    const count = mix ? left.total : left.by[bank.id] || 0;
+    return (
+      <div class="ps">
+        <SessionTop done={0} total={0} label="Revision set" closeHref={back} />
+        <span class="ps-tag lx-rise">JAMB · Revision set</span>
+        <h1 class="lx-rise lx-d1">Revise: {setName}</h1>
+        {revPool.length ? <>
+          <p class="pt-sub lx-rise lx-d1">{count} question{count === 1 ? '' : 's'} to revise{count > revPool.length ? ` · ${revPool.length} in this set` : ''}</p>
+          <ul class="ls-checklist lx-rise lx-d2">
+            <li>Questions you got wrong or left blank in your mock exams, most missed first</li>
+            <li>Get a question right twice in a row and it leaves your revision set</li>
+            <li>The answer and an explanation after every question</li>
+          </ul>
+          <div class="ps-foot">
+            <button type="button" class="lx-btn" onClick={() => fresh(true)}>Timed: {Math.ceil((revPool.length * SECS_PER_QUESTION) / 60)} minutes</button>
+            <button type="button" class="lx-btn secondary" onClick={() => fresh(false)}>Untimed: take your time</button>
+          </div>
+        </> : <>
+          <p class="pt-sub lx-rise lx-d1">Nothing to revise here. When you sit a mock exam, the questions you miss come here.</p>
+          <div class="ps-foot">
+            <a class="lx-btn" href="/learn/mock">Sit a mock exam</a>
+            <a class="lx-btn secondary" href="/learn/revise">All revision sets</a>
+          </div>
+        </>}
+        <p class="pd-note">{BANK_NOTE}</p>
+      </div>
+    );
   }
   if (phase === 'setup') {
     const best = bestSession(prog);
@@ -187,6 +240,18 @@ export default function BankSession() {
     const vs = challenge && challenge.score !== null
       ? (score > challenge.score ? 'You win!' : score === challenge.score ? "It's a draw!" : `${challenge.name || 'Your friend'} wins this time`)
       : null;
+    if (revise) {
+      const left = revisionCounts(rev);
+      const remaining = mix ? left.total : left.by[bank.id] || 0;
+      return (
+        <div class="ps">
+          <p class="lx-sr" aria-live="assertive">{say}</p>
+          <Results title={say === 'Time is up' ? 'Time is up!' : remaining ? 'Revision set done!' : 'All revised!'} score={score} total={items.length} unit="correct"
+            missed={missed} onRetry={remaining ? () => fresh(timed) : undefined} retryLabel="Next revision set" doneHref="/learn/revise" doneLabel="Revision sets"
+            extra={<p class="rs-sub bk-rev-sum">{cleared ? `${cleared} cleared from your revision set. ` : ''}{remaining ? `${remaining} still to revise.` : 'Nothing left to revise here.'}</p>} />
+        </div>
+      );
+    }
     return (
       <div class="ps">
         <p class="lx-sr" aria-live="assertive">{say}</p>

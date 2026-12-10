@@ -11,6 +11,7 @@ import { ticksToday } from '../../lib/plan.js';
 import { loadMocks, bestMock } from '../../lib/mock.js';
 import { DailyPlan } from '../../components/DailyPlan.jsx';
 import { UtmeCountdown } from '../../components/UtmeCountdown.jsx';
+import { loadRevision, revisionCounts } from '../../lib/revision.js';
 import { questionOfTheDay } from '../../lib/qotd.js';
 import { dayKey } from '../../lib/daily.js';
 import { ScoreChart, WeakTopics } from '../../components/ScoreChart.jsx';
@@ -44,6 +45,8 @@ function JambHome() {
   const [picking, setPicking] = useState(false);
   const [best, setBest] = useState(undefined);
   useEffect(() => { loadMocks().then((h) => setBest(bestMock(h))).catch(() => setBest(null)); }, []);
+  const [toRevise, setToRevise] = useState(0);
+  useEffect(() => { loadRevision().then((r) => setToRevise(revisionCounts(r).total)).catch(() => {}); }, []);
   const [qotd, setQotd] = useState(null);
   useEffect(() => { questionOfTheDay(dayKey()).then(setQotd).catch(() => {}); }, []);
   useEffect(() => {
@@ -90,7 +93,9 @@ function JambHome() {
 
       <div class="lx-rise lx-d1"><DailyPlan id="hm-plan" tasks={[
         { id: 'mix', label: 'Start today’s set', detail: '10 mixed questions across your subjects', href: '/learn/bank/jamb/mix', done: Boolean(ticks.mix) },
-        weak[0]
+        toRevise
+          ? { id: 'revise', label: 'Revise your mock mistakes', detail: `${toRevise} question${toRevise === 1 ? '' : 's'} waiting · most missed first`, href: '/learn/bank/jamb/mix?revise=1', done: Boolean(ticks.revise) }
+          : weak[0]
           ? { id: 'topic', label: `Work on ${weak[0].topic}`, detail: `${title(weak[0].subject)} · ${weak[0].right} of ${weak[0].total} right so far`, href: topicHref(weak[0]), done: Boolean(ticks.topic) }
           : { id: 'bank', label: `A set in ${title(leastSeen || mine[1] || 'english')}`, detail: 'The subject you have practised least', href: `/learn/bank/jamb/${leastSeen || mine[1] || 'english'}`, done: Boolean(ticks.bank) },
         { id: 'lesson', label: 'One Use of English lesson', detail: 'Grammar, comprehension or oral forms', href: '/learn/path/jamb', done: Boolean(ticks.lesson) }
@@ -150,6 +155,7 @@ function JambHome() {
       )}
 
       <div class="pd-tools lx-rise lx-d2">
+        {toRevise > 0 && <a class="pd-test" href="/learn/revise"><SlowIcon /><span><b>Revision sets</b><span>{toRevise} question{toRevise === 1 ? '' : 's'} from your mock exams to revise</span></span><ChevronIcon /></a>}
         {lastId && <a class="pd-test" href={`/learn/bank/jamb/${lastId}`}><SlowIcon /><span><b>Continue {title(lastId)}</b><span>Pick up the subject you practised last</span></span><ChevronIcon /></a>}
         <a class="pd-test" href="/learn/bank/jamb"><LearnIcon /><span><b>All ten subjects</b><span>Practise any subject, timed or untimed</span></span><ChevronIcon /></a>
         <a class="pd-test" href="/learn/path/jamb"><PenIcon /><span><b>Use of English lessons</b><span>Comprehension, grammar, oral forms and the set text</span></span><ChevronIcon /></a>

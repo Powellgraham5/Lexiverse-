@@ -42,6 +42,7 @@ const Translator = lazy(() => import('./screens/Translator/Translator.jsx'));
 const Share = lazy(() => import('./screens/Share/Share.jsx'));
 const Certificate = lazy(() => import('./screens/Certificate/Certificate.jsx'));
 const Mock = lazy(() => import('./screens/Mock/Mock.jsx'));
+const Revise = lazy(() => import('./screens/Revise/Revise.jsx'));
 const Settings = lazy(() => import('./screens/Me/Settings.jsx'));
 const Practice = lazy(() => import('./screens/Practice/Practice.jsx'));
 const Help = lazy(() => import('./screens/Help/Help.jsx'));
@@ -97,6 +98,7 @@ function App() {
               <Route path="/courses" component={Paths} />
               <Route path="/dictionary" component={Search} />
               <Route path="/learn/mock" component={Mock} />
+              <Route path="/learn/revise" component={Revise} />
               <Route path="/certificate/:id" component={CertRoute} />
               <Route path="/welcome" component={Onboarding} />
               <Route path="/challenge" component={Challenge} />

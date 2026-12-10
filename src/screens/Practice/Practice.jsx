@@ -3,6 +3,7 @@ import { usePage } from '../../app/usePage.js';
 import { ChevronIcon, CardsIcon, SlowIcon, SpeakerIcon, LearnIcon, TodayIcon, PenIcon } from '../../app/icons.jsx';
 import { loadProfile } from '../../lib/profile.js';
 import { homeFor } from '../../lib/home.js';
+import { loadRevision, revisionCounts } from '../../lib/revision.js';
 import { JAMB_SUBJECTS, mySubjects, loadBankProgress, seenCount, weakTopics } from '../../lib/bank.js';
 import { loadReviews, summary } from '../../lib/srs.js';
 import { pathById } from '../../lib/paths.js';
@@ -22,11 +23,13 @@ export default function Practice() {
   const mine = mySubjects();
   const [stats, setStats] = useState({});
   const [due, setDue] = useState(0);
+  const [toRevise, setToRevise] = useState(0);
   useEffect(() => {
     let live = true;
     if (jamb) {
       Promise.all(mine.map(async (id) => [id, await loadBankProgress(id).catch(() => null)]))
         .then((rows) => live && setStats(Object.fromEntries(rows.map(([id, p]) => [id, p && { seen: seenCount(p), weak: weakTopics(p)[0] }]))));
+      loadRevision().then((r) => live && setToRevise(revisionCounts(r).total)).catch(() => {});
     }
     loadReviews().then((r) => live && setDue(summary(r).due)).catch(() => {});
     return () => { live = false; };
@@ -79,6 +82,9 @@ export default function Practice() {
             })}
           </ul>
         </section>
+      )}
+      {jamb && (
+        <a class="pd-test" href="/learn/revise"><SlowIcon /><span><b>Revision sets</b><span>{toRevise ? `${toRevise} question${toRevise === 1 ? '' : 's'} from your mock exams to revise` : 'Built from the questions you miss in mock exams'}</span></span><ChevronIcon /></a>
       )}
       {jamb && (
         <a class="pd-test" href="/question"><LearnIcon /><span><b>Question of the day</b><span>One JAMB question, then share it on WhatsApp</span></span><ChevronIcon /></a>

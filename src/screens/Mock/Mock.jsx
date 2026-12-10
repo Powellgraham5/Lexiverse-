@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { usePage } from '../../app/usePage.js';
+import { ChevronIcon, LearnIcon } from '../../app/icons.jsx';
 import { announce } from '../../app/announce.jsx';
 import { Segmented } from '../../components/controls.jsx';
 import { Sheet } from '../../components/Sheet.jsx';
@@ -10,6 +11,7 @@ import { optionOrder } from '../../lib/paths.js';
 import { BANK_NOTE, JAMB_SUBJECTS, loadBank, loadBankProgress, mySubjects, recordBankSession } from '../../lib/bank.js';
 import { MOCK_FORMATS, mockTotal, buildMock, scoreMock, clock, hms, warnAt, loadRun, saveRun, clearRun, answeredCount, questionCount, loadMocks, recordMock, bestMock } from '../../lib/mock.js';
 import { recordActivity } from '../../lib/streak.js';
+import { mockMistakes, saveMistakes } from '../../lib/revision.js';
 import { tick } from '../../lib/plan.js';
 import '../../components/options.css';
 import '../Learn/practice.css';
@@ -30,6 +32,7 @@ export default function Mock() {
   // A saved paper waits on the setup screen until the learner chooses to resume it.
   const [resumed, setResumed] = useState(false);
   const [history, setHistory] = useState({ runs: [] });
+  const submitting = useRef(false);
   const subjects = run?.subjects || mySubjects();
 
   useEffect(() => {
@@ -49,10 +52,11 @@ export default function Mock() {
   if (result) return <Results result={result} byId={byId} history={history} onAgain={() => setResult(null)} />;
   if (run?.started && resumed) {
     return <Paper run={run} byId={byId} setRun={(r) => { setRun(r); saveRun(r); }} onSubmit={async (r, timedOut) => {
+      if (submitting.current) return;
+      submitting.current = true;
       const scored = scoreMock(r.sections, byId, r.answers);
       const secs = Math.round((Date.now() - r.startedAt - (r.pausedMs || 0)) / 1000);
-      clearRun(); setRun(null);
-      setResult({ ...scored, run: r, secs, timedOut });
+      // Everything is saved before the results show, so leaving straight away loses nothing.
       // Each subject's share also counts as practice in that subject, so weak topics and "seen" stay accurate.
       for (const s of r.sections) {
         await recordBankSession(s.id, {
@@ -60,10 +64,15 @@ export default function Mock() {
           results: s.ids.map((id) => ({ topic: byId[id]?.topic, ok: r.answers[id] === byId[id]?.answer }))
         }).catch(() => {});
       }
+      const mistakes = mockMistakes(r.sections, byId, r.answers);
+      await saveMistakes(mistakes).catch(() => {});
       const h = await recordMock({ format: r.format, total: scored.total, max: scored.max, subjects: scored.subjects, secs }).catch(() => null);
       if (h) setHistory(h);
       recordActivity('quiz', undefined, undefined, Math.max(1, Math.round(secs / 60)));
       tick('mock');
+      clearRun(); setRun(null);
+      setResult({ ...scored, run: r, secs, timedOut, mistakes: mistakes.length });
+      submitting.current = false;
     }} />;
   }
   return <Setup banks={banks} subjects={subjects} saved={run?.started ? run : null} history={history} onStart={(formatId, timed) => {
@@ -311,6 +320,13 @@ function Results({ result, byId, history, onAgain }) {
           );
         })}
       </section>
+      {result.mistakes > 0 && (
+        <a class="pd-test mk-revise" href="/learn/revise">
+          <LearnIcon />
+          <span><b>Revise your {result.mistakes} mistake{result.mistakes === 1 ? '' : 's'}</b><span>They are saved in your revision sets. Get each one right twice to clear it.</span></span>
+          <ChevronIcon />
+        </a>
+      )}
       <div class="rs-actions">
         <button type="button" class="lx-btn secondary" onClick={onAgain}>Take another mock</button>
         <a class="lx-btn" href="/">Back home</a>

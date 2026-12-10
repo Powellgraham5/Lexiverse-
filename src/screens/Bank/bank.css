@@ -18,3 +18,4 @@
 .bk-name input:focus-visible { outline: 3px solid var(--lx-primary); outline-offset: 2px; }
 .bk-chrow { display: flex; flex-wrap: wrap; gap: .5rem; }
 .bk-chrow .lx-btn { flex: 1 1 12rem; gap: .5rem; }
+.rv-empty .lx-btn { align-self: flex-start; }

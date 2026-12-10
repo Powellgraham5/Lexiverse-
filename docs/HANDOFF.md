@@ -3,6 +3,16 @@
 Newest first. One short entry per push. The live deploy is checked after each push, so each entry
 records the previous push's deploy result.
 
+## 2026-12-10: Streak badges and share cards
+
+- Built: six streak badges (3, 7, 14, 30, 60 and 100 days), kept once earned. A toast announces a
+  new badge; Progress shows them all with days left; each earned badge shares as a picture.
+  Code: src/lib/badges.js, src/components/StreakBadges.jsx. Commit 442e1a2.
+- Tests: npm test (156) and the full npm run e2e (472) passed.
+- Previous push (revision sets): live bundle matched dist; GitHub CI passed. Workers Builds still
+  runs twice per push (one success, one instant failure): owner to remove the duplicate in Cloudflare.
+- Next: sign-in to sync (needs a Supabase project URL and anon key), then class codes.
+
 ## 2026-12-10: Revision sets from mock mistakes
 
 - Built: questions missed or left blank in a mock go to revision sets (/learn/revise), one per

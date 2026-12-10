@@ -12,6 +12,7 @@ import { savedWords } from '../../lib/saved.js';
 import { allLists } from '../../lib/lists.js';
 import { loadDaily } from '../../lib/daily.js';
 import { loadProfile } from '../../lib/profile.js';
+import { StreakBadges } from '../../components/StreakBadges.jsx';
 import './progress.css';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -182,6 +183,7 @@ export default function Progress() {
         </div>
 
         <div class="lx-col">
+          <StreakBadges days={data.activity.days || []} streak={p.streak} />
           <JambBySubject />
           <Minutes days={p.minutes} />
           <section class="pg-card lx-card" aria-labelledby="pg-con">

@@ -82,7 +82,16 @@ function restoreScroll(y) {
 }
 
 export function Shell({ children }) {
-  const { path } = useLocation();
+  const { path, route } = useLocation();
+  // A streak badge earned anywhere in the app is announced here (see lib/streak.js).
+  useEffect(() => {
+    const on = (e) => {
+      const b = e.detail?.at?.(-1);
+      if (b) toast({ text: `New badge: ${b.name}, a ${b.days}-day streak!`, kind: 'success', action: 'See it', onAction: () => route('/progress#badges') });
+    };
+    addEventListener('lx-badge', on);
+    return () => removeEventListener('lx-badge', on);
+  }, []);
   const bare = FULLSCREEN.includes(path) || /^\/learn\/(path|bank)\/[^/]+\/[^/]+$/.test(path);
   const first = useRef(true);
 

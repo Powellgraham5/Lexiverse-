@@ -2,6 +2,7 @@ import { local } from './store.js';
 // Streaks: a day counts when the learner finishes the daily challenge or a review.
 // Days are local calendar dates (YYYY-MM-DD) so the streak follows the learner's clock.
 import { dayKey } from './daily.js';
+import { checkBadges } from './badges.js';
 
 const KEY = 'lx-activity';
 
@@ -31,6 +32,9 @@ export function recordActivity(kind, storage = local(), today = dayKey(), minute
   if (kind === 'quiz') a.quizzes = { ...(a.quizzes || {}), [today]: (a.quizzes?.[today] || 0) + 1 };
   if (minutes > 0) a.minutes = { ...(a.minutes || {}), [today]: Math.round(((a.minutes?.[today] || 0) + minutes) * 10) / 10 };
   try { storage?.setItem(KEY, JSON.stringify(a)); } catch { /* storage full or blocked */ }
+  // A streak badge just earned is announced by the app shell (src/app/Shell.jsx).
+  const fresh = checkBadges(a.days, storage, today);
+  if (fresh.length && typeof globalThis.dispatchEvent === 'function') globalThis.dispatchEvent(new CustomEvent('lx-badge', { detail: fresh }));
   return a;
 }
 

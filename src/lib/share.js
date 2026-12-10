@@ -149,6 +149,42 @@ export async function drawQuestionCard(canvas, { title, q, order, day, url }) {
   return canvas;
 }
 
+// "Streak badge" card: a big sticker badge with the streak length, to post on a WhatsApp status.
+export async function drawBadgeCard(canvas, { badge, url }) {
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  await document.fonts?.ready;
+  const INK = '#0D0B1F';
+  const light = badge.colour === '#1F5BFF' ? '#FFFFFF' : INK;
+  ctx.fillStyle = '#FFFCF5'; ctx.fillRect(0, 0, W, H);
+  ctx.lineWidth = 4; ctx.strokeStyle = INK;
+  ctx.fillStyle = '#FF8AD0'; ctx.beginPath(); ctx.arc(W - 30, 60, 150, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#39C6FF'; ctx.beginPath(); ctx.arc(30, H - 80, 120, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Header pill.
+  ctx.font = '800 34px "Space Grotesk Variable", "Space Grotesk", Inter, sans-serif';
+  const label = 'STREAK BADGE';
+  const lw = ctx.measureText(label).width + 56;
+  ctx.fillStyle = INK; roundRect(ctx, 78, 90, lw, 72, 36); ctx.fill();
+  ctx.fillStyle = '#FFC530'; roundRect(ctx, 72, 84, lw, 72, 36); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = INK; ctx.textBaseline = 'middle'; ctx.fillText(label, 100, 121);
+  // The badge: a sticker circle with the number of days.
+  const cx = W / 2, cy = 560, r = 270;
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(cx + 14, cy + 14, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = badge.colour; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 8; ctx.stroke();
+  ctx.lineWidth = 4; ctx.setLineDash([18, 14]); ctx.strokeStyle = light; ctx.beginPath(); ctx.arc(cx, cy, r - 40, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.strokeStyle = INK;
+  ctx.fillStyle = light; ctx.textAlign = 'center';
+  ctx.font = '800 230px "Space Grotesk Variable", "Space Grotesk", Inter, sans-serif'; ctx.fillText(String(badge.days), cx, cy - 20);
+  ctx.font = '800 56px "Space Grotesk Variable", Inter, sans-serif'; ctx.fillText(badge.days === 1 ? 'DAY' : 'DAYS', cx, cy + 130);
+  // The badge name and what it means.
+  ctx.fillStyle = INK;
+  ctx.font = '800 84px "Space Grotesk Variable", "Space Grotesk", Inter, sans-serif'; ctx.fillText(badge.name, cx, 950);
+  ctx.font = '600 44px "Inter Variable", Inter, sans-serif'; ctx.fillText(`A ${badge.days}-day learning streak`, cx, 1035);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '800 44px "Space Grotesk Variable", Inter, sans-serif'; ctx.fillText('Learn with me, free, on Lexiverse', 200, H - 96);
+  ctx.font = '600 30px "Inter Variable", Inter, sans-serif'; ctx.fillText(url.replace(/^https?:\/\//, ''), 200, H - 50);
+  return canvas;
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);

@@ -1,0 +1,16 @@
+/* Streak badges on the Progress page */
+.sb-next { margin: 0; color: var(--lx-muted); font-weight: 600; }
+.sb-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem .5rem; }
+.sb-grid li { display: flex; flex-direction: column; align-items: center; gap: .25rem; text-align: center; min-width: 0; }
+.sb-badge { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 4.75rem; height: 4.75rem; border-radius: 50%; border: 2px dashed var(--lx-line-strong); background: var(--lx-surface); color: var(--lx-muted); }
+.earned .sb-badge { border: 2px solid var(--lx-edge, #0D0B1F); box-shadow: var(--lx-stick-sm, 3px 3px 0 #0D0B1F); background: var(--sb); color: var(--sb-ink); animation: lx-pop .55s var(--lx-pop) both; }
+.sb-badge b { font-family: var(--lx-font-display); font-size: 1.75rem; line-height: 1; letter-spacing: -.03em; }
+.sb-badge span { font-size: .6875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.sb-name { font-size: .875rem; line-height: 1.25; }
+.locked .sb-name { color: var(--lx-muted); }
+.sb-when { font-size: .75rem; color: var(--lx-muted); }
+.sb-share { display: inline-flex; align-items: center; gap: .25rem; min-height: 2.75rem; margin-top: .125rem; padding: 0 .75rem; border: 2px solid var(--lx-edge, #0D0B1F); border-radius: 999px; background: var(--lx-surface); color: var(--lx-ink); font: inherit; font-size: .875rem; font-weight: 800; cursor: pointer; }
+.sb-share:hover { background: var(--lx-lime, #C8F560); }
+.sb-share:focus-visible { outline: 3px solid var(--lx-primary); outline-offset: 2px; }
+.sb-canvas { display: none; }
+:root[data-large-text] .sb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

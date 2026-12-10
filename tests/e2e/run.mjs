@@ -1025,7 +1025,7 @@ await check('progress: numbers, chart text, constellations and the archive', asy
   assert.match(await p.textContent('.pg-sub'), /^3 words saved in 1 list$/);
   const tiles = await p.$$eval('.pg-tile b', (bs) => bs.map((b) => b.textContent));
   assert.deepEqual(tiles, ['3', '50%', '1']);
-  assert.match(await p.textContent('#pg-min + .pg-total, .pg-total'), /10 min/);
+  assert.match(await p.textContent('#pg-min + .pg-total'), /10 min/);
   assert.match(await p.textContent('.pg-card ul.lx-sr'), /Monday 26 October \(today\): 4 minutes/);
   assert.match(await p.textContent('.pg-cons li.done'), /First quiz/);
   await p.waitForSelector('.pg-cal a.pg-day.today');
@@ -1968,6 +1968,42 @@ await check('JAMB mock exam: sit, flag, leave, resume, submit and review', async
   await p.waitForSelector('h1:text("Revision sets")');
   await p.waitForSelector(`.pd-test:has-text("${n} questions to revise")`);
   assert.equal(await p.locator('.bk-subjects a.pt-row').count(), 4, 'one set per mock subject');
+  await c.close();
+});
+
+await check('streak badges: earned on day three with a toast, shown on Progress, shared as a picture', async () => {
+  const c = await newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  await asRole(c, 'x', 'jamb');
+  // Two days done already (the fixed day is 26 October), and badges checked before.
+  await c.addInitScript(() => {
+    if (localStorage.getItem('lx-badges')) return;
+    localStorage.setItem('lx-activity', JSON.stringify({ days: ['2026-10-24', '2026-10-25'] }));
+    localStorage.setItem('lx-badges', '{}');
+  });
+  const p = await c.newPage();
+  await p.goto(BASE + '/question');
+  await p.waitForSelector('.lx-opt');
+  await p.locator('.lx-opt').first().click();
+  await p.waitForSelector('.lx-toast:has-text("New badge: Warming up, a 3-day streak!")');
+  await p.click('.lx-toast button:text("See it")');
+  await p.waitForURL('**/progress#badges');
+  await p.waitForSelector('.sb-grid li.earned:has-text("Warming up"):has-text("Earned 26 October")');
+  assert.equal(await p.locator('.sb-grid li.earned').count(), 1);
+  assert.match(await p.textContent('.sb-next'), /Next: One week strong, 4 more days in a row\./);
+  for (const [w, h] of [[390, 844], [1440, 900]]) {
+    await p.setViewportSize({ width: w, height: h });
+    await settle(p);
+    assert.deepEqual(await overflow(p), [], `badges overflow at ${w}`);
+    assert.deepEqual(await axe(p), [], `badges axe at ${w}`);
+  }
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('button[aria-label="Share the Warming up badge"]')]);
+  assert.equal(dl.suggestedFilename(), 'lexiverse-3-day-streak.png');
+  // Answering again the same day does not announce the badge twice.
+  await p.goto(BASE + '/question');
+  await p.waitForSelector('.lx-opt');
+  await p.locator('.lx-opt').first().click();
+  await p.waitForSelector('.qd-after');
+  assert.equal(await p.locator('.lx-toast:has-text("New badge")').count(), 0);
   await c.close();
 });
 
